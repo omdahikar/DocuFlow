@@ -1,0 +1,105 @@
+import { Link, useNavigate } from "react-router-dom";
+import { useTheme } from "../contexts/ThemeContext";
+import { useAuth } from "../contexts/AuthContext";
+import { Sun, Moon, Menu, X, FileText, LogOut, User } from "lucide-react";
+import { useState } from "react";
+import "./Header.css";
+
+export default function Header() {
+  const { theme, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/");
+  };
+
+  return (
+    <header className="header glass">
+      <div className="header-inner">
+        <Link to={user ? "/dashboard" : "/"} className="header-logo">
+          <div className="logo-icon">
+            <FileText size={20} />
+          </div>
+          <span className="logo-text">DocuFlow</span>
+        </Link>
+
+        {user ? (
+          <nav className="header-nav">
+            <Link to="/dashboard" className="nav-link">Dashboard</Link>
+            <Link to="/convert" className="nav-link">Convert</Link>
+            <Link to="/merge" className="nav-link">Merge</Link>
+          </nav>
+        ) : (
+          <nav className="header-nav">
+            <a href="#features" className="nav-link">Features</a>
+            <a href="#how-it-works" className="nav-link">How it Works</a>
+            <a href="#pricing" className="nav-link">Pricing</a>
+          </nav>
+        )}
+
+        <div className="header-actions">
+          <button className="btn btn-icon btn-ghost" onClick={toggleTheme} title="Toggle theme">
+            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+          </button>
+
+          {user ? (
+            <div className="user-menu-wrapper">
+              <button className="user-avatar-btn" onClick={() => setUserMenuOpen(o => !o)}>
+                {user.photoURL
+                  ? <img src={user.photoURL} alt="avatar" className="user-avatar" />
+                  : <div className="user-avatar-fallback">{user.displayName?.[0] || user.email?.[0]}</div>
+                }
+              </button>
+              {userMenuOpen && (
+                <div className="user-dropdown glass animate-fadeIn">
+                  <div className="user-info">
+                    <p className="user-name">{user.displayName || "User"}</p>
+                    <p className="user-email">{user.email}</p>
+                  </div>
+                  <div className="user-dropdown-divider" />
+                  <Link to="/dashboard" className="user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
+                    <User size={15} /> My Documents
+                  </Link>
+                  <button className="user-dropdown-item danger" onClick={handleLogout}>
+                    <LogOut size={15} /> Sign Out
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="auth-buttons">
+              <Link to="/login" className="btn btn-ghost btn-sm">Sign In</Link>
+              <Link to="/register" className="btn btn-primary btn-sm">Get Started</Link>
+            </div>
+          )}
+
+          <button className="mobile-menu-btn btn btn-icon btn-ghost" onClick={() => setMenuOpen(o => !o)}>
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
+      </div>
+
+      {menuOpen && (
+        <div className="mobile-nav glass animate-fadeIn">
+          {user ? (
+            <>
+              <Link to="/dashboard" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Dashboard</Link>
+              <Link to="/convert" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Convert</Link>
+              <Link to="/merge" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Merge</Link>
+              <button className="mobile-nav-link danger" onClick={handleLogout}>Sign Out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Sign In</Link>
+              <Link to="/register" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Get Started</Link>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
