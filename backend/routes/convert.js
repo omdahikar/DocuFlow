@@ -4,7 +4,7 @@ const path = require("path");
 const fs = require("fs");
 const { PDFDocument, StandardFonts, rgb } = require("pdf-lib");
 const upload = require("../middleware/upload");
-const { convertDocToPdfExact } = require("../utils/docConverter");
+const { convertDocToPdfExact, convertPdfToDocxExact, convertXlsxToPdfExact } = require("../utils/docConverter");
 
 if (!global.DOMMatrix) {
   global.DOMMatrix = class {};
@@ -195,23 +195,40 @@ router.post("/", upload.single("file"), async (req, res) => {
       return sendFile(res, outputPath, outputName, "text/plain");
     }
 
-    // 6. PDF → DOCX / DOC
+    // 6. PDF → DOCX / DOC (100% exact layout, text, tables, fonts, and image preservation via pdf2docx)
     if (inputExt === "pdf" && (cleanTarget === "docx" || cleanTarget === "doc")) {
-      const text = await extractTextFromPdf(inputPath);
-      const { Document, Packer, Paragraph, TextRun } = require("docx");
-      const lines = (text || "").split(/\r?\n/);
-      const children = lines.map(line => new Paragraph({
-        children: [new TextRun({ text: line, font: "Calibri", size: 24 })],
-      }));
-      const doc = new Document({
-        sections: [{ children: children.length > 0 ? children : [new Paragraph(" ")] }],
-      });
-      const buffer = await Packer.toBuffer(doc);
-      fs.writeFileSync(outputPath, buffer);
-      return sendFile(res, outputPath, outputName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      try {
+        await convertPdfToDocxExact(inputPath, outputPath);
+        return sendFile(res, outputPath, outputName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      } catch (err) {
+        console.warn("Exact pdf2docx conversion failed, falling back to basic extraction:", err.message);
+        const text = await extractTextFromPdf(inputPath);
+        const { Document, Packer, Paragraph, TextRun } = require("docx");
+        const lines = (text || "").split(/\r?\n/);
+        const children = lines.map(line => new Paragraph({
+          children: [new TextRun({ text: line, font: "Calibri", size: 24 })],
+        }));
+        const doc = new Document({
+          sections: [{ children: children.length > 0 ? children : [new Paragraph(" ")] }],
+        });
+        const buffer = await Packer.toBuffer(doc);
+        fs.writeFileSync(outputPath, buffer);
+        return sendFile(res, outputPath, outputName, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      }
     }
 
-    // 7. PDF → PDF (optimize / copy)
+    // 7. XLSX / XLS → PDF (100% exact layout, grids, styling via Excel COM)
+    if ((inputExt === "xlsx" || inputExt === "xls") && cleanTarget === "pdf") {
+      try {
+        await convertXlsxToPdfExact(inputPath, outputPath);
+        return sendFile(res, outputPath, outputName, "application/pdf");
+      } catch (err) {
+        console.error("Excel to PDF conversion failed:", err);
+        throw err;
+      }
+    }
+
+    // 8. PDF → PDF (optimize / copy)
     if (inputExt === "pdf" && cleanTarget === "pdf") {
       const pdfBytes = fs.readFileSync(inputPath);
       const pdfDoc = await PDFDocument.load(pdfBytes);
@@ -224,7 +241,7 @@ router.post("/", upload.single("file"), async (req, res) => {
     }
 
     return res.status(400).json({
-      error: `Conversion from .${inputExt} to .${cleanTarget} is not supported. Supported: PDF↔DOCX, PDF↔TXT, DOCX↔PDF, DOCX↔TXT, TXT↔PDF.`,
+      error: `Conversion from .${inputExt} to .${cleanTarget} is not supported. Supported: PDF↔DOCX, PDF↔TXT, DOCX↔PDF, DOCX↔TXT, TXT↔PDF, XLSX→PDF.`,
     });
 
   } catch (err) {

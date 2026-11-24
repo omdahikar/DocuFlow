@@ -4,6 +4,7 @@ import Header from "../components/Header";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import toast from "react-hot-toast";
+import { usePageSEO } from "../utils/usePageSEO";
 import {
   Upload, FileType, ArrowRight, Download, CheckCircle,
   FileText, Loader, AlertCircle
@@ -21,11 +22,19 @@ const CONVERSIONS = [
   { from: "txt",  to: "pdf",  label: "TXT → PDF",  desc: "Convert text file to PDF" },
   { from: "txt",  to: "docx", label: "TXT → DOCX", desc: "Convert text file to Word doc" },
   { from: "xlsx", to: "pdf",  label: "XLSX → PDF", desc: "Convert Excel spreadsheet to PDF" },
+  { from: "xls",  to: "pdf",  label: "XLS → PDF",  desc: "Convert Excel spreadsheet to PDF" },
 ];
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 export default function Convert() {
+  usePageSEO({
+    title: "Online Document Converter — PDF, DOCX, XLSX, TXT | DocuFlow",
+    description: "Convert documents between PDF, Word DOCX, Excel XLSX, and Text with 100% layout and image preservation. Free, accurate, and instant.",
+    canonical: "https://first-project-1f568.web.app/convert",
+    keywords: "convert pdf to docx, convert docx to pdf, convert excel to pdf, online document converter free, pdf to word exact",
+  });
+
   const [file, setFile]               = useState(null);
   const [targetFormat, setTargetFormat] = useState("");
   const [converting, setConverting]   = useState(false);
@@ -51,6 +60,7 @@ export default function Convert() {
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
       "application/msword": [".doc"],
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+      "application/vnd.ms-excel": [".xls"],
       "text/plain": [".txt"],
     },
   });

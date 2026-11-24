@@ -2,10 +2,17 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
-import { FileText, Mail, Lock, Eye, EyeOff, Globe, Code2, User } from "lucide-react";
+import { usePageSEO } from "../utils/usePageSEO";
+import { FileText, Mail, Lock, Eye, EyeOff, Globe, Code2, User, X } from "lucide-react";
 import "./Auth.css";
 
 export default function Register() {
+  usePageSEO({
+    title: "Create Free Account — DocuFlow",
+    description: "Create a free DocuFlow account. Read, edit, convert, and merge any document in your browser with zero limits.",
+    canonical: "https://first-project-1f568.web.app/register",
+  });
+
   const { loginWithGoogle, loginWithGithub, registerWithEmail } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -13,6 +20,7 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState("");
+  const [showGithubModal, setShowGithubModal] = useState(false);
 
   const handleGoogle = async () => {
     setLoading("google");
@@ -23,8 +31,19 @@ export default function Register() {
 
   const handleGithub = async () => {
     setLoading("github");
-    try { await loginWithGithub(); toast.success("Account created!"); navigate("/dashboard"); }
-    catch (e) { toast.error(e.message || "GitHub sign-in failed"); }
+    try {
+      await loginWithGithub();
+      toast.success("Account created!");
+      navigate("/dashboard");
+    } catch (e) {
+      console.error("GitHub auth error:", e);
+      if (e.code === "auth/operation-not-allowed") {
+        setShowGithubModal(true);
+        toast.error("GitHub sign-in is not enabled in Firebase Console. Please use Google Sign-in or Email.", { duration: 6000 });
+      } else {
+        toast.error(e.message || "GitHub sign-in failed");
+      }
+    }
     setLoading("");
   };
 
@@ -116,6 +135,58 @@ export default function Register() {
         <p className="auth-terms">By registering you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
         <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
       </div>
+
+      {/* GitHub Setup Info Modal */}
+      {showGithubModal && (
+        <div className="delete-modal-overlay" onClick={() => setShowGithubModal(false)}>
+          <div className="delete-modal-card glass animate-fadeUp" onClick={e => e.stopPropagation()} style={{ maxWidth: 500, borderColor: "rgba(99,102,241,0.3)" }}>
+            <div className="delete-modal-header">
+              <div className="delete-modal-title-group">
+                <div className="delete-warning-icon" style={{ background: "rgba(99,102,241,0.15)", color: "#818cf8" }}>
+                  <Code2 size={22} />
+                </div>
+                <div>
+                  <h3>GitHub Sign-In Setup</h3>
+                  <p className="delete-modal-subtitle" style={{ color: "#818cf8" }}>Action required in Firebase</p>
+                </div>
+              </div>
+              <button className="btn-close-modal" onClick={() => setShowGithubModal(false)}><X size={18} /></button>
+            </div>
+            <div className="delete-modal-body" style={{ fontSize: 13.5, lineHeight: 1.6 }}>
+              <div style={{ background: "rgba(99,102,241,0.08)", border: "1px solid rgba(99,102,241,0.2)", borderRadius: 8, padding: 14, color: "#c7d2fe" }}>
+                <strong>Why did this error happen?</strong>
+                <p style={{ marginTop: 4 }}>
+                  Firebase disables GitHub OAuth by default until you add a GitHub OAuth Client ID and Secret in the Firebase Console.
+                </p>
+              </div>
+              <div>
+                <strong>Recommended immediate options:</strong>
+                <ul style={{ marginTop: 6, paddingLeft: 20, color: "var(--text-secondary)" }}>
+                  <li style={{ marginBottom: 6 }}>
+                    Use <strong>Continue with Google</strong> (already enabled & working immediately).
+                  </li>
+                  <li>
+                    Use <strong>Email & Password</strong> below to create your account directly.
+                  </li>
+                </ul>
+              </div>
+              <div style={{ background: "rgba(0,0,0,0.2)", borderRadius: 8, padding: 12, border: "1px solid var(--border)" }}>
+                <strong style={{ fontSize: 12.5, color: "var(--text-muted)" }}>To enable GitHub in Firebase Console:</strong>
+                <ol style={{ marginTop: 6, paddingLeft: 20, fontSize: 12, color: "var(--text-secondary)" }}>
+                  <li>Go to <code>Firebase Console → Authentication → Sign-in method</code></li>
+                  <li>Click <code>GitHub</code> → Enable</li>
+                  <li>Register an OAuth app on GitHub and paste Client ID & Secret</li>
+                </ol>
+              </div>
+            </div>
+            <div className="delete-modal-footer">
+              <button className="btn btn-primary" onClick={() => setShowGithubModal(false)}>
+                Got it, use Google / Email
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

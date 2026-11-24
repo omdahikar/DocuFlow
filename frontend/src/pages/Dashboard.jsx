@@ -10,8 +10,10 @@ import { saveFileLocally, loadFileBlob, deleteFileLocally } from "../utils/fileS
 import { useDropzone } from "react-dropzone";
 import toast from "react-hot-toast";
 import Header from "../components/Header";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 import { AdBannerHorizontal, AdBannerSidebar } from "../components/AdBanner";
 import "../components/AdBanner.css";
+import { usePageSEO } from "../utils/usePageSEO";
 import {
   FileText, Upload, Trash2, Eye, Download, FilePlus,
   FileType, Layers, Search, Grid, List, Clock, File,
@@ -49,6 +51,12 @@ function formatDate(ts) {
 }
 
 export default function Dashboard() {
+  usePageSEO({
+    title: "My Documents | DocuFlow Library",
+    description: "Manage, view, and organize your document library with DocuFlow.",
+    canonical: "https://first-project-1f568.web.app/dashboard",
+  });
+
   const { user } = useAuth();
   const navigate = useNavigate();
   const [docs, setDocs] = useState([]);
@@ -57,6 +65,7 @@ export default function Dashboard() {
   const [search, setSearch] = useState("");
   const [viewMode, setViewMode] = useState("grid");
   const [filterType, setFilterType] = useState("all");
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const fetchDocs = async () => {
     if (!user) {
@@ -103,10 +112,8 @@ export default function Dashboard() {
 
     setUploading(true);
     for (const file of acceptedFiles) {
-      if (file.name.startsWith("~$")) {
-        toast.error(`"${file.name}" is a temporary Word lock file. Please upload "${file.name.replace(/^~\$/, '')}" instead.`, { duration: 5000 });
-        continue;
-      }
+      // Auto-clean temporary ~$ Word prefix if uploaded while Word had file open
+      const cleanName = file.name.replace(/^~\$/, "");
       try {
         // Save file bytes in IndexedDB (instant, no 1MB Firestore limit)
         const localId = await saveFileLocally(file);
@@ -114,16 +121,16 @@ export default function Dashboard() {
         // Save metadata in Firestore
         await addDoc(collection(db, "documents"), {
           uid:       user.uid,
-          name:      file.name,
+          name:      cleanName,
           size:      file.size,
-          type:      file.name.split(".").pop()?.toLowerCase(),
+          type:      cleanName.split(".").pop()?.toLowerCase() || "docx",
           localId,
           createdAt: serverTimestamp(),
         });
-        toast.success(`${file.name} uploaded!`);
+        toast.success(`${cleanName} uploaded!`);
       } catch (e) {
         console.error("Upload error:", e);
-        toast.error(`Failed to upload ${file.name}: ${e.message}`);
+        toast.error(`Failed to upload ${cleanName}: ${e.message}`);
       }
     }
     setUploading(false);
@@ -230,6 +237,31 @@ export default function Dashboard() {
           <div className="sidebar-ad">
             <AdBannerSidebar />
           </div>
+
+          <div style={{ marginTop: "auto", paddingTop: 16 }}>
+            <button
+              onClick={() => setShowDeleteModal(true)}
+              style={{
+                width: "100%",
+                background: "rgba(239, 68, 68, 0.08)",
+                border: "1px solid rgba(239, 68, 68, 0.2)",
+                color: "#f87171",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 12px",
+                fontSize: 13,
+                borderRadius: "var(--radius-sm, 6px)",
+                fontWeight: 500,
+                transition: "all 0.15s"
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = "rgba(239, 68, 68, 0.16)"}
+              onMouseLeave={(e) => e.currentTarget.style.background = "rgba(239, 68, 68, 0.08)"}
+            >
+              <Trash2 size={15} /> Delete Account
+            </button>
+          </div>
         </aside>
 
         {/* Main Content */}
@@ -245,9 +277,6 @@ export default function Dashboard() {
               </p>
             </div>
             <div className="topbar-actions">
-              <button className="btn btn-secondary" onClick={fetchDocs} title="Refresh list">
-                Refresh
-              </button>
               <button className="btn btn-primary" onClick={() => navigate("/editor")}>
                 <FilePlus size={18} /> New Document
               </button>
@@ -402,6 +431,11 @@ export default function Dashboard() {
           </div>
         </main>
       </div>
+
+      <DeleteAccountModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+      />
     </div>
   );
 }

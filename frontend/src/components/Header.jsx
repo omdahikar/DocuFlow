@@ -1,8 +1,9 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
-import { Sun, Moon, Menu, X, FileText, LogOut, User } from "lucide-react";
+import { Sun, Moon, Menu, X, FileText, LogOut, User, Trash2 } from "lucide-react";
 import { useState } from "react";
+import DeleteAccountModal from "./DeleteAccountModal";
 import "./Header.css";
 
 export default function Header() {
@@ -11,6 +12,7 @@ export default function Header() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const handleLogout = async () => {
     await logout();
@@ -64,8 +66,11 @@ export default function Header() {
                   <Link to="/dashboard" className="user-dropdown-item" onClick={() => setUserMenuOpen(false)}>
                     <User size={15} /> My Documents
                   </Link>
-                  <button className="user-dropdown-item danger" onClick={handleLogout}>
+                  <button className="user-dropdown-item" onClick={handleLogout}>
                     <LogOut size={15} /> Sign Out
+                  </button>
+                  <button className="user-dropdown-item danger" onClick={() => { setUserMenuOpen(false); setShowDeleteModal(true); }}>
+                    <Trash2 size={15} /> Delete Account
                   </button>
                 </div>
               )}
@@ -90,7 +95,10 @@ export default function Header() {
               <Link to="/dashboard" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Dashboard</Link>
               <Link to="/convert" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Convert</Link>
               <Link to="/merge" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Merge</Link>
-              <button className="mobile-nav-link danger" onClick={handleLogout}>Sign Out</button>
+              <button className="mobile-nav-link" onClick={handleLogout}>Sign Out</button>
+              <button className="mobile-nav-link danger" onClick={() => { setMenuOpen(false); setShowDeleteModal(true); }}>
+                Delete Account
+              </button>
             </>
           ) : (
             <>
@@ -100,6 +108,11 @@ export default function Header() {
           )}
         </div>
       )}
+
+      <DeleteAccountModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+      />
     </header>
   );
 }

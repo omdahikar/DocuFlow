@@ -4,6 +4,7 @@ import Header from "../components/Header";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import toast from "react-hot-toast";
+import { usePageSEO } from "../utils/usePageSEO";
 import {
   Upload, Layers, Download, Trash2, ArrowUp, ArrowDown,
   CheckCircle, Loader, FileText
@@ -13,6 +14,13 @@ import "./Merge.css";
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
 export default function Merge() {
+  usePageSEO({
+    title: "Merge PDF & Word Documents Online Free | DocuFlow",
+    description: "Combine multiple PDF and Word documents into a single organized file in seconds. Drag and drop reordering, 100% private and free.",
+    canonical: "https://first-project-1f568.web.app/merge",
+    keywords: "merge pdf online, combine pdf files, merge word documents, free pdf joiner, combine docx online",
+  });
+
   const [files, setFiles]         = useState([]);
   const [mergeType, setMergeType] = useState("pdf");
   const [merging, setMerging]     = useState(false);

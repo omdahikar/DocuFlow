@@ -1,0 +1,14 @@
+# Googlebot and Search Engine Crawlers
+User-agent: *
+Allow: /
+Allow: /convert
+Allow: /merge
+Allow: /login
+Allow: /register
+
+# Disallow authenticated private workspaces from public indexing
+Disallow: /dashboard
+Disallow: /editor/
+
+# Sitemap location
+Sitemap: https://first-project-1f568.web.app/sitemap.xml

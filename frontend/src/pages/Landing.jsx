@@ -3,9 +3,10 @@ import Header from "../components/Header";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import "./Landing.css";
+import { usePageSEO } from "../utils/usePageSEO";
 import {
   FileText, ArrowRight, Zap, Shield, Globe, Layers,
-  FileType, Merge, Edit3, Download, Star, Users, TrendingUp
+  FileType, Merge, Edit3, Download, Star, Users, TrendingUp, HelpCircle
 } from "lucide-react";
 
 const FEATURES = [
@@ -31,7 +32,36 @@ const HOW_IT_WORKS = [
   { step: "04", title: "Download & Share", desc: "Download your processed documents instantly or save them to your cloud library." },
 ];
 
+const FAQS = [
+  {
+    q: "Is DocuFlow completely free to use?",
+    a: "Yes, DocuFlow is 100% free forever. There are no subscriptions, paywalls, or hidden fees. All document viewing, editing, conversion, and merging features are available without credit card requirements."
+  },
+  {
+    q: "Can I convert PDF to Word DOCX without losing formatting?",
+    a: "Absolutely! DocuFlow integrates deep layout reconstruction that preserves all embedded image streams, tables, font styles, and margins, producing an exact native Word document with editable text."
+  },
+  {
+    q: "Are my uploaded documents private and secure?",
+    a: "Yes. Your files are stored in your own browser's local encrypted storage and secure cloud containers. Only your authenticated account has access to view or download your files."
+  },
+  {
+    q: "What document formats does DocuFlow support?",
+    a: "DocuFlow supports PDF (.pdf), Microsoft Word (.docx, .doc), Microsoft Excel (.xlsx, .xls), Plain Text (.txt), and Presentations (.pptx)."
+  },
+  {
+    q: "Do I need to install Microsoft Office or Adobe Acrobat?",
+    a: "No installations are required! Everything runs directly inside your web browser on Windows, Mac, Linux, Android, and iOS."
+  }
+];
+
 export default function Landing() {
+  usePageSEO({
+    title: "DocuFlow — Free Online Document Editor, PDF Reader & Converter",
+    description: "Read, edit, convert, and merge any document online for free with DocuFlow. 100% free, private, and client-encrypted.",
+    canonical: "https://first-project-1f568.web.app/",
+    keywords: "document editor online, free pdf reader, edit docx online, convert pdf to docx, merge pdf online, free word editor, docuflow, view xlsx online",
+  });
   return (
     <div className="landing">
       <Header />
@@ -155,6 +185,28 @@ export default function Landing() {
                 <div className="how-connector" style={{ opacity: i < HOW_IT_WORKS.length - 1 ? 1 : 0 }} />
                 <h3 className="how-title">{h.title}</h3>
                 <p className="how-desc">{h.desc}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* FAQs (Rich Snippets for Google & Search Engines) */}
+      <section id="faq" className="faq-section">
+        <div className="container">
+          <div className="section-header">
+            <div className="badge badge-primary"><HelpCircle size={12} /> Frequently Asked Questions</div>
+            <h2 className="section-title">Got <span className="gradient-text">Questions?</span></h2>
+            <p className="section-subtitle">Everything you need to know about DocuFlow</p>
+          </div>
+          <div className="faq-grid">
+            {FAQS.map((faq, i) => (
+              <div key={i} className="faq-item">
+                <h3 className="faq-question">
+                  <HelpCircle size={18} color="#6366f1" style={{ flexShrink: 0 }} />
+                  {faq.q}
+                </h3>
+                <p className="faq-answer">{faq.a}</p>
               </div>
             ))}
           </div>

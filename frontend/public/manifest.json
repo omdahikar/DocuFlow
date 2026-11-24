@@ -1,0 +1,18 @@
+{
+  "short_name": "DocuFlow",
+  "name": "DocuFlow — Free Online Document Editor, PDF Reader & Converter",
+  "description": "Read, edit, convert, and merge any document online for free with DocuFlow. 100% free, private, and client-encrypted.",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#0b0d14",
+  "theme_color": "#6366f1",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "categories": ["productivity", "utilities", "business"]
+}

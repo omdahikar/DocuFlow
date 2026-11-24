@@ -30,6 +30,20 @@ export async function saveFileLocally(file) {
   return id;
 }
 
+/** Save/Update an existing or new Blob in IndexedDB with a specific id */
+export async function saveBlobLocally(id, blob, name) {
+  const db  = await openDB();
+  const targetId = id || `file_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  const buf = await blob.arrayBuffer();
+  await new Promise((resolve, reject) => {
+    const tx  = db.transaction(STORE, "readwrite");
+    const req = tx.objectStore(STORE).put({ id: targetId, name, type: blob.type, buf });
+    req.onsuccess = resolve;
+    req.onerror   = () => reject(req.error);
+  });
+  return targetId;
+}
+
 /** Load a file by local id; returns a Blob URL (or null) */
 export async function loadFileBlob(localId) {
   if (!localId) return null;
