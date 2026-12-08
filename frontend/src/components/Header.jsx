@@ -1,8 +1,8 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
 import { Sun, Moon, Menu, X, FileText, LogOut, User, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import DeleteAccountModal from "./DeleteAccountModal";
 import "./Header.css";
 
@@ -10,14 +10,34 @@ export default function Header() {
   const { theme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const userMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setMenuOpen(false);
+    setUserMenuOpen(false);
+  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout();
     navigate("/");
   };
+
+  const isActive = (path) => (location.pathname === path ? "active" : "");
 
   return (
     <header className="header glass">
@@ -31,15 +51,22 @@ export default function Header() {
 
         {user ? (
           <nav className="header-nav">
-            <Link to="/dashboard" className="nav-link">Dashboard</Link>
-            <Link to="/convert" className="nav-link">Convert</Link>
-            <Link to="/merge" className="nav-link">Merge</Link>
+            <Link to="/dashboard" className={`nav-link ${isActive("/dashboard")}`}>Dashboard</Link>
+            <Link to="/convert" className={`nav-link ${isActive("/convert")}`}>Convert</Link>
+            <Link to="/merge" className={`nav-link ${isActive("/merge")}`}>Merge</Link>
           </nav>
         ) : (
           <nav className="header-nav">
-            <a href="#features" className="nav-link">Features</a>
-            <a href="#how-it-works" className="nav-link">How it Works</a>
-            <a href="#pricing" className="nav-link">Pricing</a>
+            {location.pathname === "/" ? (
+              <>
+                <a href="#features" className="nav-link">Features</a>
+                <a href="#how-it-works" className="nav-link">How it Works</a>
+              </>
+            ) : (
+              <Link to="/" className="nav-link">Home</Link>
+            )}
+            <Link to="/convert" className={`nav-link ${isActive("/convert")}`}>Convert</Link>
+            <Link to="/merge" className={`nav-link ${isActive("/merge")}`}>Merge</Link>
           </nav>
         )}
 
@@ -49,7 +76,7 @@ export default function Header() {
           </button>
 
           {user ? (
-            <div className="user-menu-wrapper">
+            <div className="user-menu-wrapper" ref={userMenuRef}>
               <button className="user-avatar-btn" onClick={() => setUserMenuOpen(o => !o)}>
                 {user.photoURL
                   ? <img src={user.photoURL} alt="avatar" className="user-avatar" />
@@ -102,6 +129,9 @@ export default function Header() {
             </>
           ) : (
             <>
+              <Link to="/" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Home</Link>
+              <Link to="/convert" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Convert</Link>
+              <Link to="/merge" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Merge</Link>
               <Link to="/login" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Sign In</Link>
               <Link to="/register" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Get Started</Link>
             </>

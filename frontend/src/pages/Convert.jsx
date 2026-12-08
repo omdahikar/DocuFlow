@@ -1,10 +1,11 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import Header from "../components/Header";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import toast from "react-hot-toast";
 import { usePageSEO } from "../utils/usePageSEO";
+import { convertDocumentClientSide } from "../utils/clientConverter";
 import {
   Upload, FileType, ArrowRight, Download, CheckCircle,
   FileText, Loader, AlertCircle
@@ -23,36 +24,85 @@ const CONVERSIONS = [
   { from: "txt",  to: "docx", label: "TXT → DOCX", desc: "Convert text file to Word doc" },
   { from: "xlsx", to: "pdf",  label: "XLSX → PDF", desc: "Convert Excel spreadsheet to PDF" },
   { from: "xls",  to: "pdf",  label: "XLS → PDF",  desc: "Convert Excel spreadsheet to PDF" },
+  { from: "xlsx", to: "csv",  label: "XLSX → CSV", desc: "Export spreadsheet to CSV" },
+  { from: "xls",  to: "csv",  label: "XLS → CSV",  desc: "Export spreadsheet to CSV" },
+  { from: "csv",  to: "pdf",  label: "CSV → PDF",  desc: "Convert CSV table to PDF" },
 ];
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
+async function isBackendOnline() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1800);
+    const res = await fetch(`${BACKEND_URL}/health`, { signal: controller.signal });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 export default function Convert() {
   usePageSEO({
     title: "Online Document Converter — PDF, DOCX, XLSX, TXT | DocuFlow",
-    description: "Convert documents between PDF, Word DOCX, Excel XLSX, and Text with 100% layout and image preservation. Free, accurate, and instant.",
+    description: "Convert documents between PDF, Word DOCX, Excel XLSX, CSV, and Text with layout and image preservation. Free, accurate, and instant.",
     canonical: "https://first-project-1f568.web.app/convert",
     keywords: "convert pdf to docx, convert docx to pdf, convert excel to pdf, online document converter free, pdf to word exact",
   });
 
-  const [file, setFile]               = useState(null);
+  const [file, setFile]                 = useState(null);
   const [targetFormat, setTargetFormat] = useState("");
-  const [converting, setConverting]   = useState(false);
-  const [result, setResult]           = useState(null);
-  const [progress, setProgress]       = useState(0);
+  const [converting, setConverting]     = useState(false);
+  const [result, setResult]             = useState(null);
+  const [progress, setProgress]         = useState(0);
+
+  // Clean up blob URLs on change/unmount
+  useEffect(() => {
+    return () => {
+      if (result?.url) URL.revokeObjectURL(result.url);
+    };
+  }, [result]);
+
+  const clearSelection = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setFile(null);
+    setTargetFormat("");
+    setResult(null);
+    setProgress(0);
+  };
 
   const onDrop = useCallback((accepted) => {
     if (!accepted[0]) return;
-    setFile(accepted[0]);
-    setResult(null);
+    const rawFile = accepted[0];
+    const cleanName = rawFile.name.replace(/^~\$/, "");
+    const cleanFile = cleanName !== rawFile.name
+      ? new File([rawFile], cleanName, { type: rawFile.type })
+      : rawFile;
+
+    setResult(prev => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+    setFile(cleanFile);
     setProgress(0);
-    const ext = accepted[0].name.split(".").pop()?.toLowerCase();
+    const ext = cleanFile.name.split(".").pop()?.toLowerCase();
     const avail = CONVERSIONS.filter(c => c.from === ext);
-    if (avail.length > 0) setTargetFormat(avail[0].to);
+    setTargetFormat(avail.length > 0 ? avail[0].to : "");
+  }, []);
+
+  const onDropRejected = useCallback((rejections) => {
+    const firstErr = rejections?.[0]?.errors?.[0];
+    if (firstErr?.code === "file-too-large") {
+      toast.error("File exceeds the 50 MB limit.");
+    } else {
+      toast.error("Unsupported file format. Supported: PDF, DOCX, DOC, XLSX, XLS, CSV, TXT.");
+    }
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     maxFiles: 1,
     maxSize: 50 * 1024 * 1024,
     accept: {
@@ -61,6 +111,7 @@ export default function Convert() {
       "application/msword": [".doc"],
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
       "application/vnd.ms-excel": [".xls"],
+      "text/csv": [".csv"],
       "text/plain": [".txt"],
     },
   });
@@ -69,49 +120,79 @@ export default function Convert() {
   const availableFormats = CONVERSIONS.filter(c => c.from === fileExt).map(c => c.to);
 
   const handleConvert = async () => {
-    if (!file || !targetFormat) { toast.error("Select a file and target format"); return; }
+    if (!file || !targetFormat) {
+      toast.error("Select a file and target format");
+      return;
+    }
+
     setConverting(true);
-    setProgress(10);
+    setProgress(15);
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setResult(null);
+
+    const outName = file.name.replace(/\.[^.]+$/, `.${targetFormat}`);
+
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("targetFormat", targetFormat);
+      let blob = null;
+      let engine = "Browser Engine";
 
-      setProgress(30);
-      const res = await fetch(`${BACKEND_URL}/api/convert`, {
-        method: "POST",
-        body: formData,
-      });
-      setProgress(80);
+      // Check quickly if exact conversion backend is online
+      const serverUp = await isBackendOnline();
+      setProgress(35);
 
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Conversion failed");
+      if (serverUp) {
+        try {
+          const formData = new FormData();
+          formData.append("file", file);
+          formData.append("targetFormat", targetFormat);
+
+          const res = await fetch(`${BACKEND_URL}/api/convert`, {
+            method: "POST",
+            body: formData,
+          });
+          setProgress(80);
+
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            throw new Error(err.error || "Server conversion failed");
+          }
+
+          blob = await res.blob();
+          engine = "Exact Fidelity Engine";
+        } catch (serverErr) {
+          console.warn("Server conversion failed, falling back to browser engine:", serverErr);
+        }
       }
 
-      const blob = await res.blob();
-      const url  = URL.createObjectURL(blob);
-      const outName = file.name.replace(/\.[^.]+$/, `.${targetFormat}`);
-      setResult({ url, name: outName });
+      if (!blob) {
+        setProgress(55);
+        blob = await convertDocumentClientSide(file, targetFormat);
+        setProgress(90);
+      }
+
+      const url = URL.createObjectURL(blob);
+      setResult({ url, name: outName, size: blob.size, engine });
       setProgress(100);
-      toast.success("Conversion complete!");
+      toast.success(`Conversion complete (${engine})!`);
     } catch (e) {
-      toast.error(e.message || "Conversion failed. Backend may be starting up — try again in 30 s.");
+      console.error("Convert error:", e);
+      toast.error(e.message || "Conversion failed for this file.");
       setProgress(0);
+    } finally {
+      setConverting(false);
     }
-    setConverting(false);
   };
 
   return (
     <div className="convert-page">
       <Header />
       <div className="convert-wrapper">
-        {/* ── Main ── */}
+        {/* Main */}
         <div className="convert-main">
           <div className="page-header">
             <div className="badge badge-primary"><FileType size={12} /> Format Converter</div>
             <h1 className="page-title">Convert Documents</h1>
-            <p className="page-subtitle">Convert between PDF, DOCX, TXT, XLSX and more. Fast and free.</p>
+            <p className="page-subtitle">Convert between PDF, DOCX, TXT, XLSX, and CSV. Fast, private, and free.</p>
           </div>
 
           <AdBannerHorizontal />
@@ -131,7 +212,7 @@ export default function Convert() {
               <>
                 <Upload size={36} className="upload-icon" />
                 <p className="upload-text">{isDragActive ? "Drop your file here" : "Drag & drop a file to convert"}</p>
-                <p className="upload-hint">PDF, DOCX, XLSX, TXT — max 50 MB</p>
+                <p className="upload-hint">PDF, DOCX, DOC, XLSX, XLS, CSV, TXT — max 50 MB</p>
               </>
             )}
           </div>
@@ -170,7 +251,7 @@ export default function Convert() {
               <div className="progress-bar">
                 <div className="progress-fill" style={{ width: `${progress}%` }} />
               </div>
-              <p className="progress-text">Converting… {progress}%</p>
+              <p className="progress-text">Converting... {progress}%</p>
             </div>
           )}
 
@@ -182,11 +263,11 @@ export default function Convert() {
               disabled={!file || !targetFormat || converting}
             >
               {converting
-                ? <><Loader size={18} className="spin-icon" /> Converting…</>
+                ? <><Loader size={18} className="spin-icon" /> Converting...</>
                 : <><FileType size={18} /> Convert Now <ArrowRight size={18} /></>}
             </button>
             {file && (
-              <button className="btn btn-ghost" onClick={() => { setFile(null); setResult(null); }}>
+              <button className="btn btn-ghost" onClick={clearSelection} disabled={converting}>
                 Clear
               </button>
             )}
@@ -198,7 +279,9 @@ export default function Convert() {
               <CheckCircle size={32} className="result-icon" />
               <div className="result-info">
                 <h3>Conversion Complete!</h3>
-                <p>{result.name}</p>
+                <p>
+                  {result.name} • {(result.size / 1024).toFixed(1)} KB ({result.engine})
+                </p>
               </div>
               <a href={result.url} download={result.name} className="btn btn-primary">
                 <Download size={16} /> Download
@@ -209,7 +292,7 @@ export default function Convert() {
           <div style={{ marginTop: 32 }}><AdBannerHorizontal /></div>
         </div>
 
-        {/* ── Sidebar ── */}
+        {/* Sidebar */}
         <aside className="convert-sidebar">
           <div className="card">
             <h3 style={{ marginBottom: 12 }}>Supported Conversions</h3>

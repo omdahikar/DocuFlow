@@ -61,7 +61,13 @@ export default function Login() {
       toast.success("Welcome back!");
       navigate("/dashboard");
     } catch (e) {
-      toast.error("Invalid email or password");
+      if (e.code === "auth/too-many-requests") {
+        toast.error("Too many failed attempts. Please try again later.");
+      } else if (e.code === "auth/network-request-failed") {
+        toast.error("Network error. Check your internet connection.");
+      } else {
+        toast.error("Invalid email or password");
+      }
     }
     setLoading("");
   };

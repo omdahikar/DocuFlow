@@ -71,11 +71,13 @@
   min-height: calc(100vh - var(--header-h));
 }
 
-.dashboard-welcome {
+.dashboard-welcome,
+.dashboard-topbar {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   margin-bottom: 24px;
+  gap: 16px;
 }
 .dashboard-title {
   font-size: 28px;
@@ -86,10 +88,12 @@
   color: var(--text-muted);
   margin-top: 4px;
 }
-.dashboard-actions-row {
+.dashboard-actions-row,
+.topbar-actions {
   display: flex;
   gap: 10px;
   align-items: center;
+  flex-shrink: 0;
 }
 
 /* Quick actions */

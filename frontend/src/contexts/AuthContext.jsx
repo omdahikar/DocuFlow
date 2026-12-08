@@ -24,25 +24,31 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        // Sync user to Firestore
-        const userRef = doc(db, "users", firebaseUser.uid);
-        const snap = await getDoc(userRef);
-        if (!snap.exists()) {
-          await setDoc(userRef, {
-            uid: firebaseUser.uid,
-            email: firebaseUser.email,
-            displayName: firebaseUser.displayName,
-            photoURL: firebaseUser.photoURL,
-            createdAt: serverTimestamp(),
-            plan: "free",
-          });
+      try {
+        if (firebaseUser) {
+          try {
+            const userRef = doc(db, "users", firebaseUser.uid);
+            const snap = await getDoc(userRef);
+            if (!snap.exists()) {
+              await setDoc(userRef, {
+                uid: firebaseUser.uid,
+                email: firebaseUser.email,
+                displayName: firebaseUser.displayName,
+                photoURL: firebaseUser.photoURL,
+                createdAt: serverTimestamp(),
+                plan: "free",
+              });
+            }
+          } catch (syncErr) {
+            console.warn("Firestore user sync warning:", syncErr.message);
+          }
+          setUser(firebaseUser);
+        } else {
+          setUser(null);
         }
-        setUser(firebaseUser);
-      } else {
-        setUser(null);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     });
     return unsub;
   }, []);

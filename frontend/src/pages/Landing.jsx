@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import Header from "../components/Header";
+import LegalModal from "../components/LegalModal";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import "./Landing.css";
@@ -56,6 +58,7 @@ const FAQS = [
 ];
 
 export default function Landing() {
+  const [legalType, setLegalType] = useState(null);
   usePageSEO({
     title: "DocuFlow — Free Online Document Editor, PDF Reader & Converter",
     description: "Read, edit, convert, and merge any document online for free with DocuFlow. 100% free, private, and client-encrypted.",
@@ -257,23 +260,24 @@ export default function Landing() {
               </div>
               <div>
                 <h4>Tools</h4>
-                <Link to="/register">PDF Reader</Link>
-                <Link to="/register">DOCX Editor</Link>
-                <Link to="/register">Converter</Link>
-                <Link to="/register">Merger</Link>
+                <Link to="/dashboard">PDF Reader</Link>
+                <Link to="/editor">DOCX Editor</Link>
+                <Link to="/convert">Converter</Link>
+                <Link to="/merge">Merger</Link>
               </div>
               <div>
                 <h4>Legal</h4>
-                <a href="#">Privacy Policy</a>
-                <a href="#">Terms of Service</a>
+                <a href="#privacy" onClick={(e) => { e.preventDefault(); setLegalType("privacy"); }}>Privacy Policy</a>
+                <a href="#terms" onClick={(e) => { e.preventDefault(); setLegalType("terms"); }}>Terms of Service</a>
               </div>
             </div>
           </div>
           <div className="footer-bottom">
-            <p>&copy; 2024 DocuFlow. All rights reserved.</p>
+            <p>&copy; 2026 DocuFlow. All rights reserved.</p>
           </div>
         </div>
       </footer>
+      <LegalModal type={legalType} onClose={() => setLegalType(null)} />
     </div>
   );
 }

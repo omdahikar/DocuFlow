@@ -27,8 +27,12 @@ const FILE_ICONS = {
   doc: { icon: <FileText size={22} />, color: "#3b82f6", label: "DOC" },
   xlsx: { icon: <FileSpreadsheet size={22} />, color: "#4ade80", label: "XLSX" },
   xls: { icon: <FileSpreadsheet size={22} />, color: "#4ade80", label: "XLS" },
+  csv: { icon: <FileSpreadsheet size={22} />, color: "#4ade80", label: "CSV" },
   pptx: { icon: <Presentation size={22} />, color: "#fb923c", label: "PPTX" },
+  ppt: { icon: <Presentation size={22} />, color: "#fb923c", label: "PPT" },
   txt: { icon: <File size={22} />, color: "#a78bfa", label: "TXT" },
+  md: { icon: <File size={22} />, color: "#a78bfa", label: "MD" },
+  json: { icon: <File size={22} />, color: "#a78bfa", label: "JSON" },
 };
 
 function getFileInfo(name) {
@@ -137,15 +141,30 @@ export default function Dashboard() {
     await fetchDocs();
   };
 
+  const onDropRejected = (rejections) => {
+    const firstErr = rejections?.[0]?.errors?.[0];
+    if (firstErr?.code === "file-too-large") {
+      toast.error("File exceeds the 50 MB limit.");
+    } else {
+      toast.error("Unsupported file format. Supported: PDF, DOCX, DOC, XLSX, XLS, CSV, PPTX, PPT, TXT, MD, JSON.");
+    }
+  };
+
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept: {
       "application/pdf": [".pdf"],
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
       "application/msword": [".doc"],
       "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
-      "text/plain": [".txt"],
+      "application/vnd.ms-excel": [".xls"],
+      "text/csv": [".csv"],
+      "text/plain": [".txt", ".log"],
+      "text/markdown": [".md"],
+      "application/json": [".json"],
       "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
+      "application/vnd.ms-powerpoint": [".ppt"],
     },
     maxSize: 50 * 1024 * 1024, // 50MB
   });
@@ -169,12 +188,32 @@ export default function Dashboard() {
   const handleDownload = async (e, docItem) => {
     e.stopPropagation();
     try {
+      // If document was authored in DocuFlow Editor, export real DOCX
+      if (docItem.source === "editor") {
+        const tmp = document.createElement("div");
+        tmp.innerHTML = docItem.content || "";
+        const plainText = tmp.innerText || tmp.textContent || "";
+        const { createDocxBlobFromLines } = await import("../utils/clientConverter");
+        const blob = await createDocxBlobFromLines(plainText.split(/\r?\n/));
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = docItem.name.endsWith(".docx") ? docItem.name : `${docItem.name}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
+
       let downloadUrl = docItem.url;
+      let shouldRevoke = false;
       if (docItem.localId) {
         downloadUrl = await loadFileBlob(docItem.localId);
+        shouldRevoke = true;
       }
       if (!downloadUrl) {
-        toast.error("File content not available locally");
+        toast.error("File content not available locally on this browser");
         return;
       }
       const a = document.createElement("a");
@@ -183,14 +222,24 @@ export default function Dashboard() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
+      if (shouldRevoke) setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
     } catch (err) {
       toast.error("Download failed: " + err.message);
     }
   };
 
+  const TYPE_GROUPS = {
+    pdf: ["pdf"],
+    docx: ["docx", "doc"],
+    xlsx: ["xlsx", "xls", "csv"],
+    txt: ["txt", "md", "json", "log"],
+    pptx: ["pptx", "ppt"],
+  };
+
   const filtered = docs.filter(d => {
     const matchSearch = d.name?.toLowerCase().includes(search.toLowerCase());
-    const matchType = filterType === "all" || d.type === filterType;
+    const docExt = (d.type || d.name?.split(".").pop() || "").toLowerCase();
+    const matchType = filterType === "all" || (TYPE_GROUPS[filterType]?.includes(docExt) ?? docExt === filterType);
     return matchSearch && matchType;
   });
 
@@ -273,7 +322,7 @@ export default function Dashboard() {
                 My Documents
               </h1>
               <p className="dashboard-subtitle">
-                Manage, edit, convert, and organize your files
+                View, organize, convert, and create documents
               </p>
             </div>
             <div className="topbar-actions">
@@ -324,7 +373,7 @@ export default function Dashboard() {
                 <p className="upload-text">
                   {isDragActive ? "Drop files here..." : "Drag & drop files here"}
                 </p>
-                <p className="upload-hint">or click to browse — PDF, DOCX, XLSX, TXT, PPTX (max 50MB)</p>
+                <p className="upload-hint">or click to browse — PDF, DOCX, XLSX, CSV, PPTX, TXT (max 50MB)</p>
               </>
             )}
           </div>
@@ -399,7 +448,7 @@ export default function Dashboard() {
                     <div className="doc-actions" onClick={e => e.stopPropagation()}>
                       <button
                         className="btn btn-icon btn-ghost"
-                        title="Open & Edit"
+                        title={docItem.source === "editor" ? "Open & Edit" : "View Document"}
                         onClick={() => navigate(`/editor/${docItem.id}`)}
                       >
                         <Eye size={16} />

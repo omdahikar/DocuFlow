@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@pdf-viewer/react": "^1.19.2",
+    "docx": "^9.16.2",
     "firebase": "^13.3.0",
     "lucide-react": "^1.72.0",
     "mammoth": "^1.13.0",

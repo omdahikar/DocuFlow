@@ -1,17 +1,30 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import Header from "../components/Header";
 import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
 import "../components/AdBanner.css";
 import toast from "react-hot-toast";
 import { usePageSEO } from "../utils/usePageSEO";
+import { mergePdfsClientSide, mergeDocxClientSide } from "../utils/clientConverter";
 import {
   Upload, Layers, Download, Trash2, ArrowUp, ArrowDown,
-  CheckCircle, Loader, FileText
+  CheckCircle, Loader, FileText, GripVertical
 } from "lucide-react";
 import "./Merge.css";
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
+
+async function isBackendOnline() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    const res = await fetch(`${BACKEND_URL}/health`, { signal: controller.signal });
+    clearTimeout(timer);
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
 
 export default function Merge() {
   usePageSEO({
@@ -21,23 +34,72 @@ export default function Merge() {
     keywords: "merge pdf online, combine pdf files, merge word documents, free pdf joiner, combine docx online",
   });
 
-  const [files, setFiles]         = useState([]);
-  const [mergeType, setMergeType] = useState("pdf");
-  const [merging, setMerging]     = useState(false);
-  const [result, setResult]       = useState(null);
-  const [progress, setProgress]   = useState(0);
+  const [files, setFiles]           = useState([]);
+  const [mergeType, setMergeType]   = useState("pdf");
+  const [merging, setMerging]       = useState(false);
+  const [result, setResult]         = useState(null);
+  const [progress, setProgress]     = useState(0);
+  const [dragIndex, setDragIndex]   = useState(null);
+  const [dragOverIdx, setDragOverIdx] = useState(null);
+
+  useEffect(() => {
+    return () => {
+      if (result?.url) URL.revokeObjectURL(result.url);
+    };
+  }, [result]);
 
   const accept = mergeType === "pdf"
     ? { "application/pdf": [".pdf"] }
     : { "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"] };
 
-  const onDrop = useCallback((accepted) => {
-    setFiles(prev => [...prev, ...accepted.map(f => ({ file: f, id: `${Date.now()}-${Math.random()}` }))]);
-    setResult(null);
-  }, []);
+  const onDrop = useCallback(async (accepted) => {
+    if (!accepted.length) return;
+    const prepared = await Promise.all(
+      accepted.map(async (rawFile) => {
+        const cleanName = rawFile.name.replace(/^~\$/, "");
+        const file = cleanName !== rawFile.name
+          ? new File([rawFile], cleanName, { type: rawFile.type })
+          : rawFile;
+
+        let pageCount = null;
+        if (mergeType === "pdf") {
+          try {
+            const { PDFDocument } = await import("pdf-lib");
+            const bytes = await file.arrayBuffer();
+            const pdf = await PDFDocument.load(bytes);
+            pageCount = pdf.getPageCount();
+          } catch {
+            pageCount = null;
+          }
+        }
+
+        return {
+          file,
+          id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          pageCount,
+        };
+      })
+    );
+
+    setFiles(prev => [...prev, ...prepared]);
+    setResult(prev => {
+      if (prev?.url) URL.revokeObjectURL(prev.url);
+      return null;
+    });
+  }, [mergeType]);
+
+  const onDropRejected = useCallback((rejections) => {
+    const err = rejections?.[0]?.errors?.[0];
+    if (err?.code === "file-too-large") {
+      toast.error("File exceeds the 50 MB size limit.");
+    } else {
+      toast.error(`Please upload valid .${mergeType.toUpperCase()} files.`);
+    }
+  }, [mergeType]);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
+    onDropRejected,
     accept,
     maxSize: 50 * 1024 * 1024,
   });
@@ -46,33 +108,93 @@ export default function Merge() {
   const moveDown = (i) => { if (i === files.length-1) return; const f = [...files]; [f[i], f[i+1]] = [f[i+1], f[i]]; setFiles(f); };
   const remove   = (i) => setFiles(f => f.filter((_, idx) => idx !== i));
 
+  // HTML5 Drag & Drop reordering
+  const handleDragStart = (idx) => setDragIndex(idx);
+  const handleDragOver = (e, idx) => {
+    e.preventDefault();
+    if (dragOverIdx !== idx) setDragOverIdx(idx);
+  };
+  const handleDropReorder = (idx) => {
+    if (dragIndex === null || dragIndex === idx) {
+      setDragIndex(null);
+      setDragOverIdx(null);
+      return;
+    }
+    const updated = [...files];
+    const [moved] = updated.splice(dragIndex, 1);
+    updated.splice(idx, 0, moved);
+    setFiles(updated);
+    setDragIndex(null);
+    setDragOverIdx(null);
+  };
+
+  const handleClearAll = () => {
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setFiles([]);
+    setResult(null);
+    setProgress(0);
+  };
+
   const handleMerge = async () => {
-    if (files.length < 2) { toast.error("Add at least 2 files to merge"); return; }
-    setMerging(true); setProgress(10);
+    if (files.length < 2) {
+      toast.error("Add at least 2 files to merge");
+      return;
+    }
+    setMerging(true);
+    setProgress(15);
+    if (result?.url) URL.revokeObjectURL(result.url);
+    setResult(null);
+
     try {
-      const formData = new FormData();
-      files.forEach(({ file }) => formData.append("files", file));
-      formData.append("type", mergeType);
+      const rawFiles = files.map(item => item.file);
+      let blob = null;
+      let totalPages = null;
 
-      setProgress(35);
-      const res = await fetch(`${BACKEND_URL}/api/merge`, { method: "POST", body: formData });
-      setProgress(85);
-
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.error || "Merge failed");
+      if (mergeType === "pdf") {
+        // Direct lossless browser merge with pdf-lib (instant & zero server needed)
+        setProgress(50);
+        const merged = await mergePdfsClientSide(rawFiles);
+        blob = merged.blob;
+        totalPages = merged.totalPages;
+        setProgress(95);
+      } else {
+        // DOCX merge: use backend if online, otherwise instant client merge
+        const serverUp = await isBackendOnline();
+        setProgress(40);
+        if (serverUp) {
+          try {
+            const formData = new FormData();
+            rawFiles.forEach(f => formData.append("files", f));
+            formData.append("type", mergeType);
+            const res = await fetch(`${BACKEND_URL}/api/merge`, { method: "POST", body: formData });
+            if (!res.ok) throw new Error("Server merge failed");
+            blob = await res.blob();
+          } catch (serverErr) {
+            console.warn("Server DOCX merge failed, using browser fallback:", serverErr);
+          }
+        }
+        if (!blob) {
+          blob = await mergeDocxClientSide(rawFiles);
+        }
+        setProgress(95);
       }
 
-      const blob = await res.blob();
-      const url  = URL.createObjectURL(blob);
-      setResult({ url, name: `merged_document.${mergeType}` });
+      const url = URL.createObjectURL(blob);
+      setResult({
+        url,
+        name: `merged_document.${mergeType}`,
+        size: blob.size,
+        totalPages,
+      });
       setProgress(100);
       toast.success("Documents merged successfully!");
     } catch (e) {
-      toast.error(e.message || "Merge failed. Backend may be starting up — try again in 30 s.");
+      console.error("Merge error:", e);
+      toast.error(e.message || "Merge failed.");
       setProgress(0);
+    } finally {
+      setMerging(false);
     }
-    setMerging(false);
   };
 
   return (
@@ -80,12 +202,12 @@ export default function Merge() {
       <Header />
       <div className="merge-wrapper">
 
-        {/* ── Main ── */}
+        {/* Main */}
         <div className="merge-main">
           <div className="page-header">
             <div className="badge badge-primary"><Layers size={12} /> Document Merger</div>
             <h1 className="page-title">Merge Documents</h1>
-            <p className="page-subtitle">Combine multiple PDF or DOCX files into one. Reorder with the arrows.</p>
+            <p className="page-subtitle">Combine multiple PDF or DOCX files into one. Drag & drop or use arrows to reorder.</p>
           </div>
 
           <AdBannerHorizontal />
@@ -96,7 +218,7 @@ export default function Merge() {
               <button
                 key={t}
                 className={`type-btn ${mergeType === t ? "active" : ""}`}
-                onClick={() => { setMergeType(t); setFiles([]); setResult(null); }}
+                onClick={() => { setMergeType(t); handleClearAll(); }}
               >
                 <FileText size={16} /> Merge {t.toUpperCase()}s
               </button>
@@ -110,28 +232,41 @@ export default function Merge() {
             <p className="upload-text">
               {isDragActive ? "Drop files here" : `Add ${mergeType.toUpperCase()} files`}
             </p>
-            <p className="upload-hint">Drop multiple files or click to browse</p>
+            <p className="upload-hint">Drop multiple files or click to browse (max 50 MB each)</p>
           </div>
 
           {/* File list */}
           {files.length > 0 && (
             <div className="file-list-section">
               <h3 className="file-list-title">
-                {files.length} file{files.length !== 1 ? "s" : ""} — use arrows to reorder
+                {files.length} file{files.length !== 1 ? "s" : ""} — drag or use arrows to reorder
               </h3>
               <div className="file-list">
-                {files.map(({ file, id }, idx) => (
-                  <div key={id} className="file-list-item">
+                {files.map(({ file, id, pageCount }, idx) => (
+                  <div
+                    key={id}
+                    className={`file-list-item ${dragOverIdx === idx ? "drag-over-item" : ""}`}
+                    draggable
+                    onDragStart={() => handleDragStart(idx)}
+                    onDragOver={(e) => handleDragOver(e, idx)}
+                    onDragLeave={() => setDragOverIdx(null)}
+                    onDrop={() => handleDropReorder(idx)}
+                    onDragEnd={() => { setDragIndex(null); setDragOverIdx(null); }}
+                  >
+                    <GripVertical size={16} className="drag-handle-icon" title="Drag to reorder" />
                     <div className="file-order">{idx + 1}</div>
                     <FileText size={18} className="file-icon-sm" />
                     <div className="file-info">
                       <span className="file-name">{file.name}</span>
-                      <span className="file-size">{(file.size / 1024).toFixed(1)} KB</span>
+                      <span className="file-size">
+                        {(file.size / 1024).toFixed(1)} KB
+                        {pageCount !== null ? ` • ${pageCount} page${pageCount !== 1 ? "s" : ""}` : ""}
+                      </span>
                     </div>
                     <div className="file-controls">
-                      <button className="btn btn-icon btn-ghost btn-sm" onClick={() => moveUp(idx)} disabled={idx === 0}><ArrowUp size={14} /></button>
-                      <button className="btn btn-icon btn-ghost btn-sm" onClick={() => moveDown(idx)} disabled={idx === files.length - 1}><ArrowDown size={14} /></button>
-                      <button className="btn btn-icon btn-danger btn-sm" onClick={() => remove(idx)}><Trash2 size={14} /></button>
+                      <button className="btn btn-icon btn-ghost btn-sm" onClick={() => moveUp(idx)} disabled={idx === 0} title="Move up"><ArrowUp size={14} /></button>
+                      <button className="btn btn-icon btn-ghost btn-sm" onClick={() => moveDown(idx)} disabled={idx === files.length - 1} title="Move down"><ArrowDown size={14} /></button>
+                      <button className="btn btn-icon btn-danger btn-sm" onClick={() => remove(idx)} title="Remove"><Trash2 size={14} /></button>
                     </div>
                   </div>
                 ))}
@@ -145,7 +280,7 @@ export default function Merge() {
               <div className="progress-bar">
                 <div className="progress-fill" style={{ width: `${progress}%` }} />
               </div>
-              <p className="progress-text">Merging… {progress}%</p>
+              <p className="progress-text">Merging... {progress}%</p>
             </div>
           )}
 
@@ -157,11 +292,11 @@ export default function Merge() {
               disabled={files.length < 2 || merging}
             >
               {merging
-                ? <><Loader size={18} className="spin-icon" /> Merging…</>
+                ? <><Loader size={18} className="spin-icon" /> Merging...</>
                 : <><Layers size={18} /> Merge {files.length > 0 ? files.length + " " : ""}Files</>}
             </button>
             {files.length > 0 && (
-              <button className="btn btn-ghost" onClick={() => { setFiles([]); setResult(null); }}>
+              <button className="btn btn-ghost" onClick={handleClearAll} disabled={merging}>
                 Clear All
               </button>
             )}
@@ -173,7 +308,10 @@ export default function Merge() {
               <CheckCircle size={32} className="result-icon" />
               <div className="result-info">
                 <h3>Merge Complete!</h3>
-                <p>{files.length} documents merged → {result.name}</p>
+                <p>
+                  {files.length} documents merged → {result.name} ({(result.size / 1024).toFixed(1)} KB
+                  {result.totalPages ? `, ${result.totalPages} pages` : ""})
+                </p>
               </div>
               <a href={result.url} download={result.name} className="btn btn-primary">
                 <Download size={16} /> Download
@@ -184,14 +322,14 @@ export default function Merge() {
           <div style={{ marginTop: 32 }}><AdBannerHorizontal /></div>
         </div>
 
-        {/* ── Sidebar ── */}
+        {/* Sidebar */}
         <aside className="merge-sidebar">
           <div className="card">
             <h3 style={{ marginBottom: 12 }}>How It Works</h3>
             <div className="how-list">
               {[
                 "Upload 2 or more PDF or DOCX files",
-                "Drag or use arrows to reorder pages",
+                "Drag or use arrows to reorder files",
                 "Click Merge to combine all files",
                 "Download your merged document",
               ].map((s, i) => (
@@ -205,8 +343,8 @@ export default function Merge() {
           <div className="card">
             <h3 style={{ marginBottom: 8 }}>Supported Formats</h3>
             <p style={{ fontSize: 14, color: "var(--text-muted)", lineHeight: 1.6 }}>
-              <strong>PDF</strong> — merge up to 20 PDFs at once.<br />
-              <strong>DOCX</strong> — merge Word documents, preserving text.
+              <strong>PDF</strong> — instant lossless client-side merging.<br />
+              <strong>DOCX</strong> — merge Word documents cleanly.
             </p>
           </div>
           <AdBannerSquare />

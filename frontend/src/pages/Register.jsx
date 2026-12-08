@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import toast from "react-hot-toast";
 import { usePageSEO } from "../utils/usePageSEO";
+import LegalModal from "../components/LegalModal";
 import { FileText, Mail, Lock, Eye, EyeOff, Globe, Code2, User, X } from "lucide-react";
 import "./Auth.css";
 
@@ -21,6 +22,7 @@ export default function Register() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState("");
   const [showGithubModal, setShowGithubModal] = useState(false);
+  const [legalType, setLegalType] = useState(null);
 
   const handleGoogle = async () => {
     setLoading("google");
@@ -132,9 +134,16 @@ export default function Register() {
           </button>
         </form>
 
-        <p className="auth-terms">By registering you agree to our <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+        <p className="auth-terms">
+          By registering you agree to our{" "}
+          <button type="button" onClick={() => setLegalType("terms")} style={{ background: "none", border: "none", color: "var(--accent-secondary)", cursor: "pointer", padding: 0, font: "inherit", textDecoration: "underline" }}>Terms</button>
+          {" "}and{" "}
+          <button type="button" onClick={() => setLegalType("privacy")} style={{ background: "none", border: "none", color: "var(--accent-secondary)", cursor: "pointer", padding: 0, font: "inherit", textDecoration: "underline" }}>Privacy Policy</button>.
+        </p>
         <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
       </div>
+
+      <LegalModal type={legalType} onClose={() => setLegalType(null)} />
 
       {/* GitHub Setup Info Modal */}
       {showGithubModal && (

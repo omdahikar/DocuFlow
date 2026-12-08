@@ -81,8 +81,17 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   transition: all var(--transition);
+  cursor: grab;
 }
+.file-list-item:active { cursor: grabbing; }
 .file-list-item:hover { border-color: var(--border-hover); }
+.file-list-item.drag-over-item {
+  border-color: var(--accent-primary);
+  background: rgba(108,99,255,0.12);
+  transform: scale(1.01);
+}
+.drag-handle-icon { color: var(--text-muted); flex-shrink: 0; opacity: 0.6; }
+.file-list-item:hover .drag-handle-icon { opacity: 1; }
 
 .file-order {
   width: 28px; height: 28px;

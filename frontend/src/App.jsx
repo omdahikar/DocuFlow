@@ -56,8 +56,8 @@ function AppRoutes() {
       <Route path="/register" element={<PublicRoute><Register /></PublicRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
       <Route path="/editor/:docId?" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
-      <Route path="/convert" element={<ProtectedRoute><Convert /></ProtectedRoute>} />
-      <Route path="/merge" element={<ProtectedRoute><Merge /></ProtectedRoute>} />
+      <Route path="/convert" element={<Convert />} />
+      <Route path="/merge" element={<Merge />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
