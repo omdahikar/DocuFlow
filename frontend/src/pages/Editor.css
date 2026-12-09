@@ -375,25 +375,25 @@
    2. GOOGLE DOCS TOOLBAR
    ══════════════════════════════════════════════════════════════════════════ */
 .gdocs-toolbar {
-  height: 42px;
+  min-height: 40px;
+  height: auto;
   background: var(--bg-card, #13141f);
   border-bottom: 1px solid var(--border, rgba(255,255,255,0.08));
   display: flex;
   align-items: center;
-  padding: 0 16px;
-  overflow-x: auto;
+  padding: 5px 14px;
+  overflow-x: visible;
   flex-shrink: 0;
-  scrollbar-width: thin;
   z-index: 90;
 }
-.gdocs-toolbar::-webkit-scrollbar { height: 3px; }
-.gdocs-toolbar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
 
 .gdocs-toolbar-inner {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 3px;
-  min-width: max-content;
+  width: 100%;
+  min-width: 0;
 }
 
 .tb-divider {
@@ -420,8 +420,8 @@
   flex-shrink: 0;
 }
 .tb-btn:hover {
-  background: rgba(255,255,255,0.08);
-  color: #ffffff;
+  background: rgba(128,128,160,0.14);
+  color: var(--text-primary, #ffffff);
 }
 .tb-btn:active { transform: scale(0.92); }
 .tb-btn.active {
@@ -454,20 +454,25 @@
   background: var(--bg-elevated, #161823);
   border-color: var(--accent-primary, #6366f1);
 }
+.tb-select option {
+  background: var(--bg-card, #13141f);
+  color: var(--text-primary, #ffffff);
+}
 
-.tb-zoom-select    { width: 68px; }
-.tb-style-select   { width: 108px; }
-.tb-font-select    { width: 110px; }
-.tb-spacing-select { width: 56px; }
+.tb-zoom-select    { width: 78px; }
+.tb-style-select   { width: 98px; }
+.tb-font-select    { width: 100px; }
+.tb-spacing-select { width: 52px; }
 
 /* Font size [-] [ 11 ] [+] control */
 .gdocs-font-size-control {
   display: inline-flex;
   align-items: center;
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.1);
+  background: var(--bg-elevated, rgba(255,255,255,0.04));
+  border: 1px solid var(--border, rgba(255,255,255,0.12));
   border-radius: 4px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 .tb-btn-sm {
   width: 22px;
@@ -476,13 +481,15 @@
   border-radius: 0;
 }
 .tb-size-input {
-  width: 30px;
+  width: 34px;
   height: 26px;
+  padding: 0 2px;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--text-primary, #ffffff);
   text-align: center;
   font-size: 12.5px;
+  font-weight: 600;
   outline: none;
 }
 
@@ -539,6 +546,7 @@
 
 .gdocs-document-viewport {
   flex: 1;
+  min-width: 0;
   overflow-y: auto;
   overflow-x: auto;
   padding: 24px 16px 64px;
@@ -842,6 +850,40 @@
   border-radius: 4px;
   max-width: none; /* Do not crush canvas on zoom! */
   display: block;
+}
+
+.pdf-page-canvas-wrap {
+  position: relative;
+  display: inline-block;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+}
+
+.pdf-page-placeholder {
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.pdf-highlight-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.pdf-text-highlight {
+  position: absolute;
+  background: rgba(250, 204, 21, 0.45);
+  border: 1.5px solid rgba(234, 179, 8, 0.9);
+  border-radius: 2px;
 }
 
 /* ── 2. Spreadsheet Interactive Grid Viewer ────────────────────────────── */
@@ -1401,7 +1443,7 @@
   background: transparent;
   border: none;
   outline: none;
-  color: #fff;
+  color: var(--text-primary, #ffffff);
   font-size: 13px;
   width: 140px;
 }
@@ -1556,7 +1598,14 @@
 
 /* ── Responsive adjustments ────────────────────────────────────────────── */
 @media (max-width: 1080px) {
-  .gdocs-side-panel { display: none; }
+  .gdocs-side-panel {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 200;
+    box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+  }
 }
 @media (max-width: 768px) {
   .gdocs-header { padding: 0 10px; height: 56px; }

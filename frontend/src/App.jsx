@@ -70,7 +70,8 @@ export default function App() {
         <BrowserRouter>
           <AppRoutes />
           <Toaster
-            position="top-right"
+            position="bottom-right"
+            containerStyle={{ bottom: 38, right: 16 }}
             toastOptions={{
               style: {
                 background: "#1e1e2a",

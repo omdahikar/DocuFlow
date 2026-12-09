@@ -283,11 +283,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          <div className="sidebar-ad">
-            <AdBannerSidebar />
-          </div>
-
-          <div style={{ marginTop: "auto", paddingTop: 16 }}>
+          <div style={{ paddingTop: 4 }}>
             <button
               onClick={() => setShowDeleteModal(true)}
               style={{
@@ -310,6 +306,10 @@ export default function Dashboard() {
             >
               <Trash2 size={15} /> Delete Account
             </button>
+          </div>
+
+          <div className="sidebar-ad">
+            <AdBannerSidebar />
           </div>
         </aside>
 

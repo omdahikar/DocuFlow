@@ -71,7 +71,12 @@ export default function Header() {
         )}
 
         <div className="header-actions">
-          <button className="btn btn-icon btn-ghost" onClick={toggleTheme} title="Toggle theme">
+          <button
+            className="btn btn-icon btn-ghost"
+            onClick={toggleTheme}
+            title="Toggle theme"
+            aria-label="Toggle theme"
+          >
             {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
           </button>
 
@@ -109,7 +114,12 @@ export default function Header() {
             </div>
           )}
 
-          <button className="mobile-menu-btn btn btn-icon btn-ghost" onClick={() => setMenuOpen(o => !o)}>
+          <button
+            className="mobile-menu-btn btn btn-icon btn-ghost"
+            onClick={() => setMenuOpen(o => !o)}
+            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-expanded={menuOpen}
+          >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>

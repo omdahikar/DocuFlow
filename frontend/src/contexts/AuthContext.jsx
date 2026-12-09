@@ -112,7 +112,7 @@ export function AuthProvider({ children }) {
         deleteAccount
       }}
     >
-      {!loading && children}
+      {children}
     </AuthContext.Provider>
   );
 }

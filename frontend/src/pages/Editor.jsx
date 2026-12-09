@@ -30,6 +30,151 @@ try {
 }
 
 const TOOLBAR_CMDS = ["bold", "italic", "underline", "strikeThrough", "justifyLeft", "justifyCenter", "justifyRight", "justifyFull"];
+const ZOOM_PRESETS = [50, 75, 90, 100, 125, 150, 200];
+
+function PdfPageCanvas({ pdfDoc, pageNumber, scale, rotation, shouldRender, searchQuery }) {
+  const canvasRef = useRef(null);
+  const renderTaskRef = useRef(null);
+  const [dims, setDims] = useState({ width: 734, height: 950 });
+  const [highlights, setHighlights] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const render = async () => {
+      if (!pdfDoc) return;
+      try {
+        const page = await pdfDoc.getPage(pageNumber);
+        if (cancelled) return;
+
+        const viewport = page.getViewport({ scale, rotation });
+        const cssW = Math.floor(viewport.width);
+        const cssH = Math.floor(viewport.height);
+        setDims({ width: cssW, height: cssH });
+
+        if (!shouldRender || !canvasRef.current) return;
+
+        if (renderTaskRef.current) {
+          const prev = renderTaskRef.current;
+          renderTaskRef.current = null;
+          try {
+            prev.cancel();
+            await prev.promise;
+          } catch {}
+        }
+        if (cancelled || !canvasRef.current) return;
+
+        const pixelRatio = window.devicePixelRatio || 1;
+        const canvas = canvasRef.current;
+        const ctx = canvas.getContext("2d");
+
+        canvas.width = Math.floor(viewport.width * pixelRatio);
+        canvas.height = Math.floor(viewport.height * pixelRatio);
+        canvas.style.width = `${cssW}px`;
+        canvas.style.height = `${cssH}px`;
+
+        const renderContext = {
+          canvasContext: ctx,
+          viewport,
+          transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null,
+        };
+
+        const task = page.render(renderContext);
+        renderTaskRef.current = task;
+        await task.promise;
+        if (!cancelled) {
+          renderTaskRef.current = null;
+        }
+      } catch (err) {
+        if (err?.name !== "RenderingCancelledException" && !cancelled) {
+          console.error(`Page ${pageNumber} render error:`, err);
+        }
+      }
+    };
+
+    render();
+
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        try { renderTaskRef.current.cancel(); } catch {}
+        renderTaskRef.current = null;
+      }
+    };
+  }, [pdfDoc, pageNumber, scale, rotation, shouldRender]);
+
+  // Compute search match highlight rectangles on this page
+  useEffect(() => {
+    let cancelled = false;
+    const q = (searchQuery || "").trim().toLowerCase();
+    if (!pdfDoc || !shouldRender || !q) {
+      setHighlights([]);
+      return;
+    }
+
+    (async () => {
+      try {
+        const page = await pdfDoc.getPage(pageNumber);
+        if (cancelled) return;
+        const viewport = page.getViewport({ scale, rotation });
+        const textContent = await page.getTextContent();
+        if (cancelled) return;
+
+        const rects = [];
+        for (const item of textContent.items) {
+          const str = item.str || "";
+          if (!str.toLowerCase().includes(q)) continue;
+          const tx = pdfjsLib.Util.transform(viewport.transform, item.transform);
+          const fontHeight = Math.hypot(tx[2], tx[3]) || 12;
+          const itemWidth = Math.max(12, (item.width || 0) * scale);
+          const left = tx[4];
+          const top = tx[5] - fontHeight;
+          rects.push({
+            left: Math.max(0, left - 2),
+            top: Math.max(0, top - 1),
+            width: itemWidth + 4,
+            height: fontHeight + 4,
+          });
+        }
+        if (!cancelled) setHighlights(rects);
+      } catch {
+        if (!cancelled) setHighlights([]);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [pdfDoc, pageNumber, scale, rotation, shouldRender, searchQuery]);
+
+  if (!shouldRender) {
+    return (
+      <div className="pdf-page-placeholder" style={{ width: dims.width, height: dims.height }}>
+        <span>Loading page {pageNumber}...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="pdf-page-canvas-wrap" style={{ width: dims.width, height: dims.height }}>
+      <canvas ref={canvasRef} className="pdf-canvas-element" />
+      {highlights.length > 0 && (
+        <div className="pdf-highlight-layer">
+          {highlights.map((rect, idx) => (
+            <span
+              key={idx}
+              className="pdf-text-highlight"
+              style={{
+                left: `${rect.left}px`,
+                top: `${rect.top}px`,
+                width: `${rect.width}px`,
+                height: `${rect.height}px`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function getExcelColName(index) {
   let name = "";
@@ -100,15 +245,12 @@ export default function Editor() {
   const [pageNum, setPageNum]               = useState(1);
   const [pageInputStr, setPageInputStr]     = useState("1");
   const [numPages, setNumPages]             = useState(0);
-  const [pdfScale, setPdfScale]             = useState(1.2);
+  const [pdfScale, setPdfScale]             = useState(1.25);
   const [pdfRotation, setPdfRotation]       = useState(0);
   const [pdfViewLayout, setPdfViewLayout]   = useState("continuous"); // "continuous" | "single"
   const [visiblePdfPages, setVisiblePdfPages] = useState(() => new Set([1, 2, 3]));
-  const singleCanvasRef                     = useRef(null);
-  const renderTaskRef                       = useRef(null);
-  const continuousCanvasRefs                = useRef({});
-  const activeRenderTasksRef                = useRef({});
-  const renderedPageParamsRef               = useRef({});
+  const [editorInitVersion, setEditorInitVersion] = useState(0);
+  const programmaticScrollUntilRef        = useRef(0);
 
   // ── SPREADSHEET (XLSX / XLS / CSV) STATE ─────────────────────────────────
   const [sheetNames, setSheetNames]         = useState([]);
@@ -181,6 +323,7 @@ export default function Editor() {
       setFileName("Untitled document");
       setLoading(false);
       setContent("<p>Start typing your document here...</p>");
+      setEditorInitVersion(v => v + 1);
       return;
     }
 
@@ -213,6 +356,7 @@ export default function Editor() {
       // If this doc was created inside DocuFlow Editor and has HTML content stored directly
       if (data.source === "editor" && data.content) {
         setContent(data.content);
+        setEditorInitVersion(v => v + 1);
         setLoading(false);
         return;
       }
@@ -462,7 +606,17 @@ export default function Editor() {
     }
   }, [content, docType, slides]);
 
-  useEffect(() => { updateStats(); }, [updateStats]);
+  useEffect(() => {
+    updateStats();
+  }, [updateStats]);
+
+  // Populate contentEditable DOM ONLY on initial document load (prevents React re-renders wiping typing/cursor)
+  useEffect(() => {
+    if (!isViewerMode && editorRef.current) {
+      editorRef.current.innerHTML = content || "<p></p>";
+      updateStats();
+    }
+  }, [editorInitVersion, isViewerMode, loading]);
 
   // ── Active Format Polling (Editor mode only) ───────────────────────────────
   const updateActiveFormats = useCallback(() => {
@@ -562,7 +716,6 @@ export default function Editor() {
       const loadingTask = pdfjsLib.getDocument(docInitParams);
       const docInstance = await loadingTask.promise;
 
-      renderedPageParamsRef.current = {};
       setPdfDoc(docInstance);
       setNumPages(docInstance.numPages);
       setPageNum(1);
@@ -596,104 +749,6 @@ export default function Editor() {
     } catch {}
   };
 
-  // Render Single Page Canvas
-  const renderSinglePage = useCallback(async () => {
-    if (!pdfDoc || !singleCanvasRef.current || pdfViewLayout !== "single") return;
-    try {
-      if (renderTaskRef.current) {
-        try { renderTaskRef.current.cancel(); } catch {}
-        renderTaskRef.current = null;
-      }
-
-      const page = await pdfDoc.getPage(pageNum);
-      const pixelRatio = window.devicePixelRatio || 1;
-      const viewport = page.getViewport({ scale: pdfScale, rotation: pdfRotation });
-      const canvas = singleCanvasRef.current;
-      const ctx = canvas.getContext("2d");
-
-      canvas.width = Math.floor(viewport.width * pixelRatio);
-      canvas.height = Math.floor(viewport.height * pixelRatio);
-      canvas.style.width = Math.floor(viewport.width) + "px";
-      canvas.style.height = Math.floor(viewport.height) + "px";
-
-      const renderContext = {
-        canvasContext: ctx,
-        viewport,
-        transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null,
-      };
-
-      const task = page.render(renderContext);
-      renderTaskRef.current = task;
-      await task.promise;
-      renderTaskRef.current = null;
-    } catch (err) {
-      if (err?.name !== "RenderingCancelledException") {
-        console.error("Single page render error:", err);
-      }
-    }
-  }, [pdfDoc, pageNum, pdfScale, pdfRotation, pdfViewLayout]);
-
-  // Clear cached render signature when scale/rotation changes
-  useEffect(() => {
-    renderedPageParamsRef.current = {};
-  }, [pdfScale, pdfRotation, pdfDoc]);
-
-  // Render Continuous Pages Lazily (only visible + adjacent pages!)
-  const renderVisibleContinuousPages = useCallback(async () => {
-    if (!pdfDoc || pdfViewLayout !== "continuous") return;
-    const renderKey = `${pdfScale}-${pdfRotation}`;
-
-    for (const p of Array.from(visiblePdfPages)) {
-      if (p < 1 || p > pdfDoc.numPages) continue;
-      const canvas = continuousCanvasRefs.current[p];
-      if (!canvas) continue;
-      if (renderedPageParamsRef.current[p] === renderKey) continue;
-
-      if (activeRenderTasksRef.current[p]) {
-        try { activeRenderTasksRef.current[p].cancel(); } catch {}
-        delete activeRenderTasksRef.current[p];
-      }
-
-      try {
-        const page = await pdfDoc.getPage(p);
-        const pixelRatio = window.devicePixelRatio || 1;
-        const viewport = page.getViewport({ scale: pdfScale, rotation: pdfRotation });
-        const ctx = canvas.getContext("2d");
-
-        canvas.width = Math.floor(viewport.width * pixelRatio);
-        canvas.height = Math.floor(viewport.height * pixelRatio);
-        canvas.style.width = Math.floor(viewport.width) + "px";
-        canvas.style.height = Math.floor(viewport.height) + "px";
-
-        const renderContext = {
-          canvasContext: ctx,
-          viewport,
-          transform: pixelRatio !== 1 ? [pixelRatio, 0, 0, pixelRatio, 0, 0] : null,
-        };
-
-        const task = page.render(renderContext);
-        activeRenderTasksRef.current[p] = task;
-        await task.promise;
-        delete activeRenderTasksRef.current[p];
-        renderedPageParamsRef.current[p] = renderKey;
-      } catch (err) {
-        if (err?.name !== "RenderingCancelledException") {
-          console.warn(`Error rendering page ${p}:`, err);
-        }
-      }
-    }
-  }, [pdfDoc, pdfScale, pdfRotation, pdfViewLayout, visiblePdfPages]);
-
-  useEffect(() => {
-    if (docType === "pdf") {
-      if (pdfViewLayout === "single") {
-        renderSinglePage();
-      } else {
-        renderVisibleContinuousPages();
-      }
-    }
-  }, [docType, pdfViewLayout, renderSinglePage, renderVisibleContinuousPages]);
-
   // IntersectionObserver for Lazy Continuous PDF Rendering + Accurate Active Page Tracking
   useEffect(() => {
     if (docType !== "pdf" || pdfViewLayout !== "continuous" || !pdfDoc || !viewportRef.current) return;
@@ -718,18 +773,19 @@ export default function Editor() {
           return changed ? next : prev;
         });
       },
-      { root: rootEl, rootMargin: "400px 0px", threshold: 0.05 }
+      { root: rootEl, rootMargin: "450px 0px", threshold: 0.01 }
     );
 
     const cards = rootEl.querySelectorAll(".pdf-page-card");
     cards.forEach(card => observer.observe(card));
 
     const handleScroll = () => {
+      if (Date.now() < programmaticScrollUntilRef.current) return;
       const containerTop = rootEl.scrollTop;
       let activeP = 1;
       for (let i = 0; i < cards.length; i++) {
         const card = cards[i];
-        if (card.offsetTop - rootEl.offsetTop <= containerTop + 160) {
+        if (card.offsetTop - rootEl.offsetTop <= containerTop + 180) {
           activeP = i + 1;
         } else {
           break;
@@ -747,6 +803,7 @@ export default function Editor() {
 
   const jumpToPdfPage = (targetPage) => {
     const clamped = Math.max(1, Math.min(numPages || 1, targetPage));
+    programmaticScrollUntilRef.current = Date.now() + 750;
     setPageNum(clamped);
     setPageInputStr(String(clamped));
     setVisiblePdfPages(prev => {
@@ -759,7 +816,7 @@ export default function Editor() {
     if (pdfViewLayout === "continuous") {
       setTimeout(() => {
         document.getElementById(`pdf-page-card-${clamped}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 20);
+      }, 25);
     }
   };
 
@@ -1592,6 +1649,12 @@ export default function Editor() {
                 }}
                 title="Zoom level"
               >
+                {docType === "pdf" && !ZOOM_PRESETS.includes(Math.round(pdfScale * 100)) && (
+                  <option value={Math.round(pdfScale * 100)}>{Math.round(pdfScale * 100)}%</option>
+                )}
+                {docType !== "pdf" && !ZOOM_PRESETS.includes(zoomLevel) && (
+                  <option value={zoomLevel}>{zoomLevel}%</option>
+                )}
                 <option value="50">50%</option>
                 <option value="75">75%</option>
                 <option value="90">90%</option>
@@ -1783,7 +1846,12 @@ export default function Editor() {
                   setSheetSearch("");
                 }
               }}
-              onKeyDown={e => e.key === "Enter" && handleFind(1)}
+              onKeyDown={e => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleFind(1);
+                }
+              }}
               className="fr-text-input"
               autoFocus
             />
@@ -1870,9 +1938,13 @@ export default function Editor() {
                       <div className="pdf-card-header">
                         <span>Page {p} of {numPages}{isMatchPage ? " • Match" : ""}</span>
                       </div>
-                      <canvas
-                        ref={el => continuousCanvasRefs.current[p] = el}
-                        className="pdf-canvas-element"
+                      <PdfPageCanvas
+                        pdfDoc={pdfDoc}
+                        pageNumber={p}
+                        scale={pdfScale}
+                        rotation={pdfRotation}
+                        shouldRender={visiblePdfPages.has(p)}
+                        searchQuery={showFindReplace ? findText : ""}
                       />
                     </div>
                   );
@@ -1880,7 +1952,14 @@ export default function Editor() {
               </div>
             ) : (
               <div className="pdf-single-viewport">
-                <canvas ref={singleCanvasRef} className="pdf-canvas-element" />
+                <PdfPageCanvas
+                  pdfDoc={pdfDoc}
+                  pageNumber={pageNum}
+                  scale={pdfScale}
+                  rotation={pdfRotation}
+                  shouldRender={true}
+                  searchQuery={showFindReplace ? findText : ""}
+                />
               </div>
             )
           ) : docType === "xlsx" || docType === "xls" || docType === "csv" ? (
@@ -1999,23 +2078,31 @@ export default function Editor() {
                 </div>
               )}
 
-              <div
-                ref={editorRef}
-                className="gdocs-paper-sheet"
-                contentEditable={!isViewerMode}
-                suppressContentEditableWarning
-                spellCheck={!isViewerMode}
-                style={{ lineHeight: lineSpacing, cursor: !isViewerMode ? "text" : "default" }}
-                onInput={() => {
-                  setHasChanges(true);
-                  updateStats();
-                  updateActiveFormats();
-                  triggerAutoSave();
-                }}
-                onKeyUp={updateActiveFormats}
-                onMouseUp={updateActiveFormats}
-                dangerouslySetInnerHTML={{ __html: content }}
-              />
+              {isViewerMode ? (
+                <div
+                  ref={editorRef}
+                  className="gdocs-paper-sheet"
+                  style={{ lineHeight: lineSpacing, cursor: "default" }}
+                  dangerouslySetInnerHTML={{ __html: content }}
+                />
+              ) : (
+                <div
+                  ref={editorRef}
+                  className="gdocs-paper-sheet"
+                  contentEditable
+                  suppressContentEditableWarning
+                  spellCheck
+                  style={{ lineHeight: lineSpacing, cursor: "text" }}
+                  onInput={() => {
+                    setHasChanges(true);
+                    updateStats();
+                    updateActiveFormats();
+                    triggerAutoSave();
+                  }}
+                  onKeyUp={updateActiveFormats}
+                  onMouseUp={updateActiveFormats}
+                />
+              )}
             </div>
           )}
         </main>
