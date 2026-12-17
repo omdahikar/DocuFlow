@@ -1,87 +1,76 @@
 import { useEffect, useRef, useState } from "react";
 import "./AdBanner.css";
-import { Sparkles, ArrowRight } from "lucide-react";
+
+const ADSENSE_CLIENT =
+  import.meta.env.VITE_ADSENSE_CLIENT_ID || "ca-pub-7804162911169489";
+
+export const AD_SLOTS = {
+  horizontal: import.meta.env.VITE_ADSENSE_SLOT_HORIZONTAL || "6000349711",
+  square: import.meta.env.VITE_ADSENSE_SLOT_SQUARE || "6712822277",
+};
 
 /**
- * AdBanner – Official Google AdSense + Smart Monetization Component
- * - In Production with AdSense ID: Renders Google AdSense units automatically.
- * - In Development or Pending Approval: Renders sleek promotional conversion units.
+ * AdBanner — Official Google AdSense Display Unit
+ * - Uses real responsive ad slots created in Google AdSense (ca-pub-7804162911169489).
+ * - Only rendered on substantial publisher-content pages (Landing, Guides, and reference sections).
+ * - Collapses cleanly whenever an ad unit reports data-ad-status="unfilled" so no blank placeholder boxes remain.
  */
 export default function AdBanner({
-  slot = "1234567890",
+  slot = AD_SLOTS.horizontal,
   format = "auto",
   responsive = true,
   style = {},
   variant = "horizontal",
 }) {
   const adRef = useRef(null);
-  const [adLoaded, setAdLoaded] = useState(false);
+  const pushedRef = useRef(false);
+  const [unfilled, setUnfilled] = useState(false);
 
-  const clientId = import.meta.env.VITE_ADSENSE_CLIENT_ID || "ca-pub-7804162911169489";
-  const isRealClient = Boolean(clientId && clientId.startsWith("ca-pub-") && !clientId.includes("XXXX"));
+  const isValidSlot = Boolean(slot && /^\d{8,14}$/.test(slot));
 
   useEffect(() => {
-    if (isRealClient && adRef.current) {
+    const el = adRef.current;
+    if (!el || !isValidSlot) return;
+
+    const observer = new MutationObserver(() => {
+      const status = el.getAttribute("data-ad-status");
+      if (status === "unfilled") {
+        setUnfilled(true);
+      } else if (status === "filled") {
+        setUnfilled(false);
+      }
+    });
+    observer.observe(el, { attributes: true, attributeFilter: ["data-ad-status"] });
+
+    if (!pushedRef.current && !el.getAttribute("data-adsbygoogle-status")) {
       try {
+        pushedRef.current = true;
         (window.adsbygoogle = window.adsbygoogle || []).push({});
-        setAdLoaded(true);
       } catch (e) {
-        console.debug("AdSense waiting for script initialization:", e.message);
+        console.debug("AdSense push deferred:", e.message);
       }
     }
-  }, [isRealClient]);
 
-  // If real AdSense client ID is active
-  if (isRealClient) {
-    return (
-      <div className={`ad-wrapper ad-${variant}`} style={style}>
-        <div className="ad-label-tag">Advertisement</div>
-        <ins
-          ref={adRef}
-          className="adsbygoogle"
-          style={{ display: "block", ...style }}
-          data-ad-client={clientId}
-          data-ad-slot={slot}
-          data-ad-format={format}
-          data-full-width-responsive={responsive ? "true" : "false"}
-        />
-      </div>
-    );
-  }
+    return () => observer.disconnect();
+  }, [isValidSlot, slot]);
 
-  // High-converting Native Promo Units (before AdSense approval)
-  if (variant === "horizontal") {
-    return (
-      <div className="ad-wrapper ad-horizontal" style={style}>
-        <div className="ad-label-tag">Sponsored</div>
-        <div className="native-promo-banner horizontal">
-          <div className="promo-left">
-            <span className="promo-badge"><Sparkles size={13} /> DocuFlow Cloud</span>
-            <div className="promo-text">
-              <strong>Need higher conversion limits or team sharing?</strong>
-              <span>DocuFlow Pro plans start at $0 for creators & students.</span>
-            </div>
-          </div>
-          <button className="promo-cta-btn" onClick={() => window.open("https://first-project-1f568.web.app", "_blank")}>
-            Learn More <ArrowRight size={14} />
-          </button>
-        </div>
-      </div>
-    );
-  }
+  if (!isValidSlot) return null;
 
-  // Sidebar / Rectangle Promo Unit
   return (
-    <div className={`ad-wrapper ad-${variant}`} style={style}>
+    <div
+      className={`ad-wrapper ad-${variant}${unfilled ? " ad-unfilled" : ""}`}
+      style={style}
+    >
       <div className="ad-label-tag">Advertisement</div>
-      <div className="native-promo-banner square">
-        <div className="promo-icon-circle">
-          <Sparkles size={22} />
-        </div>
-        <h4>DocuFlow All-in-One</h4>
-        <p>Convert DOCX, PDF & Spreadsheets with zero data logging.</p>
-        <div className="promo-tag-pill">100% Free Forever</div>
-      </div>
+      <ins
+        ref={adRef}
+        className="adsbygoogle"
+        style={{ display: "block", width: "100%" }}
+        data-ad-client={ADSENSE_CLIENT}
+        data-ad-slot={slot}
+        data-ad-format={format}
+        data-full-width-responsive={responsive ? "true" : "false"}
+      />
     </div>
   );
 }
@@ -89,10 +78,9 @@ export default function AdBanner({
 export function AdBannerHorizontal() {
   return (
     <AdBanner
-      slot="1001001001"
-      format="horizontal"
+      slot={AD_SLOTS.horizontal}
+      format="auto"
       variant="horizontal"
-      style={{ minHeight: 90 }}
     />
   );
 }
@@ -100,10 +88,9 @@ export function AdBannerHorizontal() {
 export function AdBannerSidebar() {
   return (
     <AdBanner
-      slot="2002002002"
-      format="vertical"
+      slot={AD_SLOTS.square}
+      format="auto"
       variant="sidebar"
-      style={{ minHeight: 250 }}
     />
   );
 }
@@ -111,10 +98,9 @@ export function AdBannerSidebar() {
 export function AdBannerSquare() {
   return (
     <AdBanner
-      slot="3003003003"
-      format="rectangle"
+      slot={AD_SLOTS.square}
+      format="auto"
       variant="square"
-      style={{ minHeight: 250 }}
     />
   );
 }

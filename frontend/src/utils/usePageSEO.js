@@ -2,12 +2,22 @@ import { useEffect } from "react";
 
 /**
  * Custom React hook for dynamic per-page Search Engine Optimization.
- * Updates document.title, description, canonical link, and Open Graph tags.
+ * Updates document.title, description, robots directive, canonical link, and Open Graph tags.
  */
-export function usePageSEO({ title, description, canonical, keywords }) {
+export function usePageSEO({
+  title,
+  description,
+  canonical,
+  keywords,
+  robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+}) {
   useEffect(() => {
     if (title) {
       document.title = title;
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute("content", title);
+      const twTitle = document.querySelector('meta[name="twitter:title"]');
+      if (twTitle) twTitle.setAttribute("content", title);
     }
 
     if (description) {
@@ -19,18 +29,32 @@ export function usePageSEO({ title, description, canonical, keywords }) {
       }
       metaDesc.setAttribute("content", description);
 
-      let ogDesc = document.querySelector('meta[property="og:description"]');
+      const ogDesc = document.querySelector('meta[property="og:description"]');
       if (ogDesc) ogDesc.setAttribute("content", description);
-    }
-
-    if (title) {
-      let ogTitle = document.querySelector('meta[property="og:title"]');
-      if (ogTitle) ogTitle.setAttribute("content", title);
+      const twDesc = document.querySelector('meta[name="twitter:description"]');
+      if (twDesc) twDesc.setAttribute("content", description);
     }
 
     if (keywords) {
       let metaKw = document.querySelector('meta[name="keywords"]');
-      if (metaKw) metaKw.setAttribute("content", keywords);
+      if (!metaKw) {
+        metaKw = document.createElement("meta");
+        metaKw.setAttribute("name", "keywords");
+        document.head.appendChild(metaKw);
+      }
+      metaKw.setAttribute("content", keywords);
+    }
+
+    if (robots) {
+      ["robots", "googlebot"].forEach((name) => {
+        let tag = document.querySelector(`meta[name="${name}"]`);
+        if (!tag) {
+          tag = document.createElement("meta");
+          tag.setAttribute("name", name);
+          document.head.appendChild(tag);
+        }
+        tag.setAttribute("content", robots);
+      });
     }
 
     if (canonical) {
@@ -42,8 +66,8 @@ export function usePageSEO({ title, description, canonical, keywords }) {
       }
       linkCan.setAttribute("href", canonical);
 
-      let ogUrl = document.querySelector('meta[property="og:url"]');
+      const ogUrl = document.querySelector('meta[property="og:url"]');
       if (ogUrl) ogUrl.setAttribute("content", canonical);
     }
-  }, [title, description, canonical, keywords]);
+  }, [title, description, canonical, keywords, robots]);
 }

@@ -3,12 +3,17 @@ User-agent: *
 Allow: /
 Allow: /convert
 Allow: /merge
-Allow: /login
-Allow: /register
+Allow: /guides
+Allow: /about
+Allow: /contact
+Allow: /privacy-policy
+Allow: /terms
 
-# Disallow authenticated private workspaces from public indexing
+# Disallow non-content auth screens and private user workspaces from indexing/ad serving
+Disallow: /login
+Disallow: /register
 Disallow: /dashboard
-Disallow: /editor/
+Disallow: /editor
 
 # Sitemap location
 Sitemap: https://first-project-1f568.web.app/sitemap.xml

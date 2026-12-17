@@ -12,6 +12,7 @@ export default function Register() {
     title: "Create Free Account — DocuFlow",
     description: "Create a free DocuFlow account. Read, edit, convert, and merge any document in your browser with zero limits.",
     canonical: "https://first-project-1f568.web.app/register",
+    robots: "noindex, nofollow",
   });
 
   const { loginWithGoogle, loginWithGithub, registerWithEmail } = useAuth();

@@ -9,6 +9,12 @@ import Dashboard from "./pages/Dashboard";
 import Editor from "./pages/Editor";
 import Convert from "./pages/Convert";
 import Merge from "./pages/Merge";
+import Guides from "./pages/Guides";
+import GuideDetail from "./pages/GuideDetail";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import Terms from "./pages/Terms";
 import "./index.css";
 
 function LoadingScreen() {
@@ -58,6 +64,12 @@ function AppRoutes() {
       <Route path="/editor/:docId?" element={<ProtectedRoute><Editor /></ProtectedRoute>} />
       <Route path="/convert" element={<Convert />} />
       <Route path="/merge" element={<Merge />} />
+      <Route path="/guides" element={<Guides />} />
+      <Route path="/guides/:slug" element={<GuideDetail />} />
+      <Route path="/about" element={<About />} />
+      <Route path="/contact" element={<Contact />} />
+      <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

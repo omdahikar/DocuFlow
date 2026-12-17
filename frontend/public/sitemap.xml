@@ -2,32 +2,98 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://first-project-1f568.web.app/</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
     <loc>https://first-project-1f568.web.app/convert</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
     <loc>https://first-project-1f568.web.app/merge</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>daily</changefreq>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
   <url>
-    <loc>https://first-project-1f568.web.app/login</loc>
-    <lastmod>2026-11-23</lastmod>
+    <loc>https://first-project-1f568.web.app/guides</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/pdf-to-docx-layout-preservation</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/client-side-document-privacy</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/excel-csv-encoding-formatting-guide</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/pdf-merging-page-order-optimization</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/docx-vs-doc-vs-pdf-comparison</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/pptx-presentation-viewing-standards</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/clean-typography-print-ready-documents</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/guides/troubleshooting-locked-corrupted-office-files</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/about</loc>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://first-project-1f568.web.app/register</loc>
-    <lastmod>2026-11-23</lastmod>
+    <loc>https://first-project-1f568.web.app/contact</loc>
+    <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/privacy-policy</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://first-project-1f568.web.app/terms</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
 </urlset>

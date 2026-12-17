@@ -1,8 +1,11 @@
 import { useState, useCallback, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useDropzone } from "react-dropzone";
 import Header from "../components/Header";
-import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
+import Footer from "../components/Footer";
+import { AdBannerHorizontal } from "../components/AdBanner";
 import "../components/AdBanner.css";
+import "./ContentPages.css";
 import toast from "react-hot-toast";
 import { usePageSEO } from "../utils/usePageSEO";
 import { convertDocumentClientSide } from "../utils/clientConverter";
@@ -195,8 +198,6 @@ export default function Convert() {
             <p className="page-subtitle">Convert between PDF, DOCX, TXT, XLSX, and CSV. Fast, private, and free.</p>
           </div>
 
-          <AdBannerHorizontal />
-
           {/* Upload */}
           <div {...getRootProps()} className={`upload-zone ${isDragActive ? "drag-active" : ""}`} style={{ marginTop: 24 }}>
             <input {...getInputProps()} />
@@ -283,13 +284,11 @@ export default function Convert() {
                   {result.name} • {(result.size / 1024).toFixed(1)} KB ({result.engine})
                 </p>
               </div>
-              <a href={result.url} download={result.name} className="btn btn-primary">
+                <a href={result.url} download={result.name} className="btn btn-primary">
                 <Download size={16} /> Download
               </a>
             </div>
           )}
-
-          <div style={{ marginTop: 32 }}><AdBannerHorizontal /></div>
         </div>
 
         {/* Sidebar */}
@@ -306,9 +305,63 @@ export default function Convert() {
               ))}
             </div>
           </div>
-          <AdBannerSquare />
         </aside>
       </div>
+
+      {/* Rich Publisher Reference Content */}
+      <section className="tool-editorial-section">
+        <article className="editorial-card">
+          <h2>How DocuFlow Format Conversion Works</h2>
+          <p>
+            Reliable file conversion requires understanding how each format stores typography, tables, and embedded assets. Plain-text formats like <strong>.txt</strong> and <strong>.csv</strong> store sequential characters, whereas Microsoft Word (<strong>.docx</strong>) and Excel (<strong>.xlsx</strong>) store structured XML hierarchies inside compressed ZIP archives, and <strong>.pdf</strong> files preserve fixed coordinates for exact print rendering.
+          </p>
+
+          <div className="editorial-grid-2">
+            <div className="editorial-mini-box">
+              <h4>Browser-First Privacy</h4>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                Word, spreadsheet, CSV, and plain-text conversions run directly inside browser memory with zero third-party file retention, keeping contracts, financial tables, and notes private.
+              </p>
+            </div>
+            <div className="editorial-mini-box">
+              <h4>Layout Fidelity Preservation</h4>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                When reconstructing PDF pages into editable DOCX documents, DocuFlow inspects reading columns, vector table borders, and embedded JPEG/PNG image streams so content remains editable without losing visual context.
+              </p>
+            </div>
+          </div>
+
+          <h3>Recommended Format Conversions</h3>
+          <ul>
+            <li><strong>PDF to DOCX:</strong> Ideal when you need to edit paragraphs, update table figures, or reuse content from finalized reports.</li>
+            <li><strong>DOCX / DOC to PDF:</strong> Best before sending invoices, resumes, or signed proposals so margins and fonts stay identical across every operating system.</li>
+            <li><strong>XLSX / XLS to CSV or PDF:</strong> Export clean UTF-8 CSV data for databases and scripts, or freeze workbook sheets into printable PDF tables.</li>
+          </ul>
+
+          <div style={{ margin: "24px 0" }}>
+            <AdBannerHorizontal />
+          </div>
+
+          <h3>Related Documentation</h3>
+          <p>
+            Read our detailed technical articles in the{" "}
+            <Link to="/guides/pdf-to-docx-layout-preservation" style={{ color: "var(--accent-light)" }}>
+              PDF to DOCX Layout Preservation Guide
+            </Link>
+            ,{" "}
+            <Link to="/guides/excel-csv-encoding-formatting-guide" style={{ color: "var(--accent-light)" }}>
+              XLSX &amp; CSV Encoding Guide
+            </Link>
+            , or{" "}
+            <Link to="/guides/troubleshooting-locked-corrupted-office-files" style={{ color: "var(--accent-light)" }}>
+              Troubleshooting ~$ Temporary Lock Files
+            </Link>
+            .
+          </p>
+        </article>
+      </section>
+
+      <Footer />
     </div>
   );
 }

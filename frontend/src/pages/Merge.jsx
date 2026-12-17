@@ -1,8 +1,11 @@
 import { useState, useCallback, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { useDropzone } from "react-dropzone";
 import Header from "../components/Header";
-import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
+import Footer from "../components/Footer";
+import { AdBannerHorizontal } from "../components/AdBanner";
 import "../components/AdBanner.css";
+import "./ContentPages.css";
 import toast from "react-hot-toast";
 import { usePageSEO } from "../utils/usePageSEO";
 import { mergePdfsClientSide, mergeDocxClientSide } from "../utils/clientConverter";
@@ -210,8 +213,6 @@ export default function Merge() {
             <p className="page-subtitle">Combine multiple PDF or DOCX files into one. Drag & drop or use arrows to reorder.</p>
           </div>
 
-          <AdBannerHorizontal />
-
           {/* Type selector */}
           <div className="merge-type-selector">
             {["pdf", "docx"].map(t => (
@@ -318,8 +319,6 @@ export default function Merge() {
               </a>
             </div>
           )}
-
-          <div style={{ marginTop: 32 }}><AdBannerHorizontal /></div>
         </div>
 
         {/* Sidebar */}
@@ -347,9 +346,62 @@ export default function Merge() {
               <strong>DOCX</strong> — merge Word documents cleanly.
             </p>
           </div>
-          <AdBannerSquare />
         </aside>
       </div>
+
+      {/* Rich Publisher Reference Content */}
+      <section className="tool-editorial-section">
+        <article className="editorial-card">
+          <h2>Lossless Document Merging Explained</h2>
+          <p>
+            Unlike workflows that flatten documents by printing or converting pages to screenshots before combining them, DocuFlow merges PDF documents at the object-tree level directly in your browser. Embedded vector fonts, sharp illustrations, and searchable text remain completely intact inside the final output PDF.
+          </p>
+
+          <div className="editorial-grid-2">
+            <div className="editorial-mini-box">
+              <h4>Exact Page Ordering &amp; Count Preview</h4>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                Each queued PDF displays its page count right away. Drag items directly or use the Up/Down arrow controls to organize cover sheets, contracts, and appendices before merging.
+              </p>
+            </div>
+            <div className="editorial-mini-box">
+              <h4>Client-Side Zero-Upload Security</h4>
+              <p style={{ margin: 0, fontSize: 14 }}>
+                Sensitive PDF packets such as invoices, bank statements, and applications are combined inside client memory without sitting on external file servers.
+              </p>
+            </div>
+          </div>
+
+          <h3>Best Practices Before Combining Files</h3>
+          <ul>
+            <li>Check page orientation (portrait vs. landscape) across mixed PDF reports before assembling large packets.</li>
+            <li>For Word documents, inspect heading hierarchy so merged sections flow cleanly under consistent typography.</li>
+            <li>Need to pull pages or convert Word reports into PDF first? Convert them via our{" "}
+              <Link to="/convert" style={{ color: "var(--accent-light)" }}>Document Converter</Link>{" "}
+              and merge the resulting PDFs losslessly.
+            </li>
+          </ul>
+
+          <div style={{ margin: "24px 0" }}>
+            <AdBannerHorizontal />
+          </div>
+
+          <h3>Related Technical Guides</h3>
+          <p>
+            Learn more in our{" "}
+            <Link to="/guides/pdf-merging-page-order-optimization" style={{ color: "var(--accent-light)" }}>
+              PDF Merging &amp; Quality Preservation Guide
+            </Link>{" "}
+            and{" "}
+            <Link to="/guides/client-side-document-privacy" style={{ color: "var(--accent-light)" }}>
+              Client-Side Document Privacy Overview
+            </Link>
+            .
+          </p>
+        </article>
+      </section>
+
+      <Footer />
     </div>
   );
 }

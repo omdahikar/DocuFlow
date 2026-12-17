@@ -47,7 +47,8 @@
     <meta name="twitter:image" content="https://first-project-1f568.web.app/og-image.png" />
     <meta name="twitter:image:alt" content="DocuFlow Online Document Platform" />
 
-    <!-- ── Google AdSense Official Tag ─────────────────────────────────── -->
+    <!-- ── Google AdSense Official Tag & Account Meta ──────────────────── -->
+    <meta name="google-adsense-account" content="ca-pub-7804162911169489" />
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7804162911169489" crossorigin="anonymous"></script>
 
     <!-- ── JSON-LD Structured Data: WebApplication & FAQPage Schema ────── -->
@@ -130,7 +131,31 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <header style="padding:20px 24px;max-width:1080px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;">
+        <strong>DocuFlow</strong> —
+        <a href="/">Home</a> |
+        <a href="/convert">Document Converter</a> |
+        <a href="/merge">PDF &amp; DOCX Merger</a> |
+        <a href="/guides">Document Guides</a> |
+        <a href="/about">About</a> |
+        <a href="/contact">Contact</a> |
+        <a href="/privacy-policy">Privacy Policy</a> |
+        <a href="/terms">Terms of Service</a>
+      </header>
+      <main style="padding:24px;max-width:960px;margin:0 auto;font-family:system-ui,-apple-system,sans-serif;line-height:1.6;">
+        <h1>DocuFlow — Free Online Document Reader, DOCX Editor, Converter &amp; PDF Merger</h1>
+        <p>DocuFlow lets you view PDF, DOCX, XLSX, CSV, PPTX, and plain-text documents directly in your web browser, author rich Word documents, convert formats accurately, and combine multiple PDFs losslessly with local-first privacy.</p>
+        <h2>Core Capabilities &amp; Technical Guides</h2>
+        <ul>
+          <li><a href="/convert">Online Format Converter</a> — Convert between PDF, DOCX, TXT, XLSX, XLS, and CSV directly in your browser.</li>
+          <li><a href="/merge">Lossless PDF &amp; DOCX Merger</a> — Combine multiple documents cleanly while preserving vector quality and page order.</li>
+          <li><a href="/guides/pdf-to-docx-layout-preservation">How PDF to Word (DOCX) Conversion Preserves Tables, Fonts, and Embedded Images</a></li>
+          <li><a href="/guides/client-side-document-privacy">Client-Side vs. Cloud Document Processing &amp; Local Browser Privacy</a></li>
+          <li><a href="/guides/excel-csv-encoding-formatting-guide">XLSX, XLS, and CSV Guide: Encoding, Delimiters &amp; Exports</a></li>
+        </ul>
+      </main>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

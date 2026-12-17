@@ -54,6 +54,7 @@ export default function Header() {
             <Link to="/dashboard" className={`nav-link ${isActive("/dashboard")}`}>Dashboard</Link>
             <Link to="/convert" className={`nav-link ${isActive("/convert")}`}>Convert</Link>
             <Link to="/merge" className={`nav-link ${isActive("/merge")}`}>Merge</Link>
+            <Link to="/guides" className={`nav-link ${location.pathname.startsWith("/guides") ? "active" : ""}`}>Guides</Link>
           </nav>
         ) : (
           <nav className="header-nav">
@@ -67,6 +68,7 @@ export default function Header() {
             )}
             <Link to="/convert" className={`nav-link ${isActive("/convert")}`}>Convert</Link>
             <Link to="/merge" className={`nav-link ${isActive("/merge")}`}>Merge</Link>
+            <Link to="/guides" className={`nav-link ${location.pathname.startsWith("/guides") ? "active" : ""}`}>Guides</Link>
           </nav>
         )}
 
@@ -132,6 +134,7 @@ export default function Header() {
               <Link to="/dashboard" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Dashboard</Link>
               <Link to="/convert" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Convert</Link>
               <Link to="/merge" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Merge</Link>
+              <Link to="/guides" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Guides</Link>
               <button className="mobile-nav-link" onClick={handleLogout}>Sign Out</button>
               <button className="mobile-nav-link danger" onClick={() => { setMenuOpen(false); setShowDeleteModal(true); }}>
                 Delete Account
@@ -142,6 +145,7 @@ export default function Header() {
               <Link to="/" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Home</Link>
               <Link to="/convert" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Convert</Link>
               <Link to="/merge" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Merge</Link>
+              <Link to="/guides" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Guides</Link>
               <Link to="/login" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Sign In</Link>
               <Link to="/register" className="mobile-nav-link" onClick={() => setMenuOpen(false)}>Get Started</Link>
             </>

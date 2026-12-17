@@ -11,6 +11,7 @@ export default function Login() {
     title: "Sign In to DocuFlow — Document Platform",
     description: "Sign in to access your cloud documents, PDF reader, format converter, and rich text editor.",
     canonical: "https://first-project-1f568.web.app/login",
+    robots: "noindex, nofollow",
   });
 
   const { loginWithGoogle, loginWithGithub, loginWithEmail } = useAuth();

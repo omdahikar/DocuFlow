@@ -11,8 +11,6 @@ import { useDropzone } from "react-dropzone";
 import toast from "react-hot-toast";
 import Header from "../components/Header";
 import DeleteAccountModal from "../components/DeleteAccountModal";
-import { AdBannerHorizontal, AdBannerSidebar } from "../components/AdBanner";
-import "../components/AdBanner.css";
 import { usePageSEO } from "../utils/usePageSEO";
 import {
   FileText, Upload, Trash2, Eye, Download, FilePlus,
@@ -59,6 +57,7 @@ export default function Dashboard() {
     title: "My Documents | DocuFlow Library",
     description: "Manage, view, and organize your document library with DocuFlow.",
     canonical: "https://first-project-1f568.web.app/dashboard",
+    robots: "noindex, nofollow",
   });
 
   const { user } = useAuth();
@@ -307,10 +306,6 @@ export default function Dashboard() {
               <Trash2 size={15} /> Delete Account
             </button>
           </div>
-
-          <div className="sidebar-ad">
-            <AdBannerSidebar />
-          </div>
         </aside>
 
         {/* Main Content */}
@@ -330,11 +325,6 @@ export default function Dashboard() {
                 <FilePlus size={18} /> New Document
               </button>
             </div>
-          </div>
-
-          {/* Top Ad */}
-          <div style={{ marginBottom: 24 }}>
-            <AdBannerHorizontal />
           </div>
 
           {/* Quick Actions */}
@@ -473,11 +463,6 @@ export default function Dashboard() {
               })}
             </div>
           )}
-
-          {/* Bottom Ad */}
-          <div style={{ marginTop: 32 }}>
-            <AdBannerHorizontal />
-          </div>
         </main>
       </div>
 

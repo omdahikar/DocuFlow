@@ -1,14 +1,15 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import Header from "../components/Header";
-import LegalModal from "../components/LegalModal";
-import { AdBannerHorizontal, AdBannerSquare } from "../components/AdBanner";
+import Footer from "../components/Footer";
+import { AdBannerHorizontal } from "../components/AdBanner";
 import "../components/AdBanner.css";
+import { GUIDES } from "../data/guidesData";
 import "./Landing.css";
+import "./ContentPages.css";
 import { usePageSEO } from "../utils/usePageSEO";
 import {
-  FileText, ArrowRight, Zap, Shield, Globe, Layers,
-  FileType, Merge, Edit3, Download, Star, Users, TrendingUp, HelpCircle
+  FileText, ArrowRight, Zap, Shield, Globe, BookOpen,
+  FileType, Merge, Edit3, Download, Star, Users, TrendingUp, HelpCircle, Clock
 } from "lucide-react";
 
 const FEATURES = [
@@ -58,7 +59,6 @@ const FAQS = [
 ];
 
 export default function Landing() {
-  const [legalType, setLegalType] = useState(null);
   usePageSEO({
     title: "DocuFlow — Free Online Document Editor, PDF Reader & Converter",
     description: "Read, edit, convert, and merge any document online for free with DocuFlow. 100% free, private, and client-encrypted.",
@@ -129,11 +129,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Top Ad Banner */}
-      <div className="container" style={{ padding: '0 24px 32px' }}>
-        <AdBannerHorizontal />
-      </div>
-
       {/* Stats */}
       <section className="stats-section">
         <div className="container">
@@ -194,6 +189,43 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* Knowledge Base Guides */}
+      <section className="features-section" style={{ paddingTop: 20 }}>
+        <div className="container">
+          <div className="section-header">
+            <div className="badge badge-primary"><BookOpen size={12} /> Document Guides</div>
+            <h2 className="section-title">Practical Format &amp; <span className="gradient-text">Workflow Guides</span></h2>
+            <p className="section-subtitle">
+              Learn how document layout conversion, client-side encryption, spreadsheet encoding, and lossless PDF merging work.
+            </p>
+          </div>
+          <div className="guides-grid">
+            {GUIDES.slice(0, 4).map((guide) => (
+              <Link key={guide.slug} to={`/guides/${guide.slug}`} className="guide-card">
+                <div>
+                  <div className="guide-card-meta">
+                    <span className="guide-cat-tag">{guide.category}</span>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                      <Clock size={12} /> {guide.readTime}
+                    </span>
+                  </div>
+                  <h2>{guide.title}</h2>
+                  <p>{guide.summary}</p>
+                </div>
+                <span className="guide-read-more">
+                  Read Guide <ArrowRight size={14} />
+                </span>
+              </Link>
+            ))}
+          </div>
+          <div style={{ textAlign: "center", marginTop: 28 }}>
+            <Link to="/guides" className="btn btn-secondary">
+              View All {GUIDES.length} Technical Guides <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* FAQs (Rich Snippets for Google & Search Engines) */}
       <section id="faq" className="faq-section">
         <div className="container">
@@ -235,49 +267,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Footer Ad */}
-      <div className="container" style={{ padding: '0 24px 32px' }}>
-        <AdBannerHorizontal />
-      </div>
-
       {/* Footer */}
-      <footer className="footer">
-        <div className="container">
-          <div className="footer-inner">
-            <div className="footer-brand">
-              <div className="header-logo" style={{ marginBottom: 10 }}>
-                <div className="logo-icon"><FileText size={18} /></div>
-                <span className="logo-text">DocuFlow</span>
-              </div>
-              <p className="footer-tagline">The best free document platform on the web.</p>
-            </div>
-            <div className="footer-links">
-              <div>
-                <h4>Product</h4>
-                <Link to="/register">Get Started</Link>
-                <a href="#features">Features</a>
-                <a href="#how-it-works">How it Works</a>
-              </div>
-              <div>
-                <h4>Tools</h4>
-                <Link to="/dashboard">PDF Reader</Link>
-                <Link to="/editor">DOCX Editor</Link>
-                <Link to="/convert">Converter</Link>
-                <Link to="/merge">Merger</Link>
-              </div>
-              <div>
-                <h4>Legal</h4>
-                <a href="#privacy" onClick={(e) => { e.preventDefault(); setLegalType("privacy"); }}>Privacy Policy</a>
-                <a href="#terms" onClick={(e) => { e.preventDefault(); setLegalType("terms"); }}>Terms of Service</a>
-              </div>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <p>&copy; 2026 DocuFlow. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
-      <LegalModal type={legalType} onClose={() => setLegalType(null)} />
+      <Footer />
     </div>
   );
 }

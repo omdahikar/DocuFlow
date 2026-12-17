@@ -8,8 +8,7 @@ import { loadFileBlob, saveFileLocally, saveBlobLocally } from "../utils/fileSto
 import { createDocxBlobFromLines, createPdfBlobFromText } from "../utils/clientConverter";
 import toast from "react-hot-toast";
 import DeleteAccountModal from "../components/DeleteAccountModal";
-import { AdBannerSidebar } from "../components/AdBanner";
-import "../components/AdBanner.css";
+import { usePageSEO } from "../utils/usePageSEO";
 import {
   Save, Download, ArrowLeft, FileText, Bold, Italic, Underline, Strikethrough,
   AlignLeft, AlignCenter, AlignRight, AlignJustify, List, ListOrdered, Link2, Image,
@@ -187,6 +186,12 @@ function getExcelColName(index) {
 }
 
 export default function Editor() {
+  usePageSEO({
+    title: "Document Viewer & Editor | DocuFlow Workspace",
+    description: "Private document reading and editing workspace in DocuFlow.",
+    canonical: "https://first-project-1f568.web.app/editor",
+    robots: "noindex, nofollow",
+  });
   const { docId } = useParams();
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
@@ -2170,11 +2175,6 @@ export default function Editor() {
               <button className="side-panel-action-btn" onClick={() => navigate("/convert")}>
                 <Sparkles size={14} /> Convert to Another Format
               </button>
-            </div>
-
-            <div className="side-panel-sponsor">
-              <span className="sponsor-label">Sponsored</span>
-              <AdBannerSidebar />
             </div>
           </aside>
         )}
