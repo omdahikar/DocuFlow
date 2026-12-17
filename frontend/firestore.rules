@@ -1,0 +1,97 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helper Functions ────────────────────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val == null || (val is string && val.size() <= maxLen);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'createdAt', 'plan'
+        ])
+        && data.uid == userId
+        && data.plan == 'free'
+        && isOptionalString(data.email, 320)
+        && isOptionalString(data.displayName, 200)
+        && isOptionalString(data.photoURL, 1000);
+    }
+
+    function isValidDocFields(data) {
+      return data.keys().hasOnly([
+          'uid', 'name', 'size', 'type', 'localId',
+          'source', 'content', 'url', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string
+        && data.name.size() <= 300
+        && data.type is string
+        && data.type.size() >= 1
+        && data.type.size() <= 20
+        && data.size is number
+        && data.size >= 0
+        && data.size <= 104857600
+        && (!('localId' in data) || isOptionalString(data.localId, 200))
+        && (!('source' in data) || (data.source is string && data.source in ['editor', 'upload']))
+        && (!('content' in data) || data.content is string)
+        && (!('url' in data) || isOptionalString(data.url, 2000));
+    }
+
+    // ── Users Collection ────────────────────────────────────────────────────
+    // Each user can only read/create/update/delete their own profile document.
+    // Listing all users is explicitly denied to prevent enumeration.
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isOwner(userId)
+        && isValidUserProfile(request.resource.data, userId)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'plan', 'createdAt']);
+
+      allow delete: if isOwner(userId);
+    }
+
+    // ── Documents Collection ────────────────────────────────────────────────
+    // Users can only read, create, update, and delete documents they own (uid == auth.uid).
+    match /documents/{documentId} {
+      allow read: if isAuthenticated()
+        && resource.data.uid == request.auth.uid;
+
+      allow create: if isAuthenticated()
+        && request.resource.data.uid == request.auth.uid
+        && isValidDocFields(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if isAuthenticated()
+        && resource.data.uid == request.auth.uid
+        && isValidDocFields(request.resource.data)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid', 'createdAt'])
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt'])
+          || request.resource.data.updatedAt == request.time
+        );
+
+      allow delete: if isAuthenticated()
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // ── Default Deny ────────────────────────────────────────────────────────
+    // Block all other paths/collections explicitly.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
